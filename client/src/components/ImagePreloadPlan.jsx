@@ -4,6 +4,7 @@ import { imagePriorityPlan, PRIORITY_ACTIONS } from '@speedlab/shared/codegen';
 import { formatBytes, fileName, shortUrl } from '@speedlab/shared/format';
 import { Card, CardHeader, Badge, Tabs, Notice } from './ui.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import { forPlatform } from '../lib/platform.js';
 
 export default function ImagePreloadPlan({ report }) {
   const plan = useMemo(() => imagePriorityPlan(report), [report]);
@@ -17,7 +18,7 @@ export default function ImagePreloadPlan({ report }) {
         icon={Rocket}
         title="Which images to preload?"
         subtitle={`${c.preload} to preload · ${c.high} priority hint · ${c.eager} eager · ${c.lazy} lazy${c.unknown ? ` · ${c.unknown} unknown position` : ''}`}
-        actions={<Tabs tabs={[{ key: 'list', label: 'Recommendation' }, { key: 'html', label: 'HTML' }, { key: 'shopify', label: 'Shopify' }, { key: 'wordpress', label: 'WordPress' }]} value={tab} onChange={setTab} />}
+        actions={<Tabs tabs={forPlatform(report, [{ key: 'list', label: 'Recommendation' }, { key: 'html', label: 'HTML' }, { key: 'shopify', label: 'Shopify' }, { key: 'wordpress', label: 'WordPress' }])} value={tab} onChange={setTab} />}
       />
       <div className="space-y-4 p-5">
         {tab === 'list' && (

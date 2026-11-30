@@ -4,6 +4,7 @@ import { api, downloadText } from '../lib/api.js';
 import { shortUrl } from '@speedlab/shared/format';
 import { Card, CardHeader, Button, Badge, Notice, Stat, Tabs, ErrorState, cx } from './ui.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import { forPlatform } from '../lib/platform.js';
 
 const STATUS = {
   broken: { label: 'Broken', tone: 'red', icon: XCircle },
@@ -166,7 +167,7 @@ export default function BrokenLinks({ report }) {
       </Card>
       {data && (
         <Card>
-          <CardHeader title="301 redirect code for broken internal pages" subtitle="Point each broken URL to the right page – replace /new-page/ with the real destination" actions={<Tabs tabs={[{ key: 'htaccess', label: 'Apache' }, { key: 'nginx', label: 'Nginx' }, { key: 'wordpress', label: 'WordPress' }, { key: 'shopify', label: 'Shopify' }, { key: 'vercel', label: 'Vercel' }]} value={codeTab} onChange={setCodeTab} />} />
+          <CardHeader title="301 redirect code for broken internal pages" subtitle="Point each broken URL to the right page – replace /new-page/ with the real destination" actions={<Tabs tabs={forPlatform(report, [{ key: 'htaccess', label: 'Apache' }, { key: 'nginx', label: 'Nginx' }, { key: 'wordpress', label: 'WordPress' }, { key: 'shopify', label: 'Shopify' }, { key: 'vercel', label: 'Vercel' }])} value={codeTab} onChange={setCodeTab} />} />
           <div className="p-5">
             <CodeBlock code={code[codeTab]} language={codeTab === 'wordpress' ? 'php' : codeTab === 'vercel' ? 'json' : codeTab === 'nginx' ? 'nginx' : 'text'} tone="after" />
           </div>

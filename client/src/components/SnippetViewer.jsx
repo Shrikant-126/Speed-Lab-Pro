@@ -6,9 +6,15 @@ import { generateFixes, availableTargets, contextFromReport, snippetsToText } fr
 import CodeBlock from './CodeBlock.jsx';
 import { Tabs, Button, EmptyState } from './ui.jsx';
 import { downloadText } from '../lib/api.js';
+import { forPlatform } from '../lib/platform.js';
 
 export function useSnippets(issue, report) {
-  return useMemo(() => (issue ? generateFixes(issue, contextFromReport(report)) : []), [issue, report]);
+  return useMemo(() => {
+    if (!issue) return [];
+    const all = generateFixes(issue, contextFromReport(report));
+    const keep = new Set(forPlatform(report, [...new Set(all.map((s) => s.target))].map((key) => ({ key }))).map((t) => t.key));
+    return all.filter((s) => keep.has(s.target));
+  }, [issue, report]);
 }
 
 export default function SnippetViewer({ issue, report, initialTarget, compact = false }) {

@@ -7,6 +7,7 @@ import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import ImagePreloadPlan from '../components/ImagePreloadPlan.jsx';
 import ImageActionPlan from '../components/ImageActionPlan.jsx';
+import { forPlatform } from '../lib/platform.js';
 import { imagePlan } from '@speedlab/shared/imagePlan';
 import CodeBlock from '../components/CodeBlock.jsx';
 import { Card, CardHeader, PageHeader, Stat, Badge, PriorityBadge, Select, Tabs, Notice, EmptyState, KeyValue, Button, cx } from '../components/ui.jsx';
@@ -33,11 +34,11 @@ function ImageDetail({ img, report, onClose, onConvert }) {
   const [tab, setTab] = useState('html');
   const vw = report.strategy === 'desktop' ? 1350 : 412;
   const html = optimizedImageMarkup(img, { lcp: img.isLcp, viewportW: vw });
-  const tabs = [
+  const tabs = forPlatform(report, [
     { key: 'html', label: 'HTML' },
     { key: 'shopify', label: 'Shopify Liquid' },
     { key: 'wordpress', label: 'WordPress' },
-  ];
+  ]);
   return (
     <Card className="border-brand-300 dark:border-brand-500/40">
       <CardHeader

@@ -4,6 +4,7 @@ import { buildResourceHints } from '@speedlab/shared/codegen';
 import { formatMs, fileName, shortUrl } from '@speedlab/shared/format';
 import { Card, CardHeader, Badge, PriorityBadge, Tabs, Select, Notice } from './ui.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import { forPlatform } from '../lib/platform.js';
 
 const ACTION = {
   'preload-high': ['Preload + fetchpriority="high"', 'red'],
@@ -38,12 +39,12 @@ export default function ResourceHints({ report }) {
       />
       <div className="space-y-4 p-5">
         <Tabs
-          tabs={[
+          tabs={forPlatform(report, [
             { key: 'table', label: 'Recommendations', count: actionable },
             { key: 'head', label: 'Optimized <head>' },
             { key: 'shopify', label: 'Shopify Liquid' },
             { key: 'wordpress', label: 'WordPress' },
-          ]}
+          ])}
           value={tab}
           onChange={setTab}
         />
