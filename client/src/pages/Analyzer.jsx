@@ -264,7 +264,26 @@ export default function Analyzer() {
             Get real Core Web Vitals, an exact LCP breakdown, and prioritised fixes with ready-to-paste HTML, CSS, JavaScript, Shopify Liquid and WordPress code.
           </p>
         </div>
-        <form ref={formRef} onSubmit={submit} className="relative mt-7 max-w-4xl space-y-4">
+        <form ref={formRef} onSubmit={submit} className="relative mt-7 max-w-4xl space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex rounded-xl border border-white/20 bg-white/10 p-1 backdrop-blur" role="radiogroup" aria-label="Device">
+              {[
+                ['mobile', Smartphone, 'Mobile'],
+                ['desktop', Monitor, 'Desktop'],
+                ['both', Layers, 'Both'],
+              ].map(([k, Icon, label]) => (
+                <button key={k} type="button" role="radio" aria-checked={strategy === k} disabled={scanning} onClick={() => setStrategy(k)} className={cx('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition', strategy === k ? 'bg-white text-brand-700 shadow' : 'text-white/80 hover:text-white')}>
+                  <Icon size={15} /> {label}
+                </button>
+              ))}
+            </div>
+            {projects.length > 0 && (
+              <select className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-white backdrop-blur outline-none [&>option]:text-slate-900" value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={scanning} aria-label="Project">
+                <option value="">No project</option>
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            )}
+          </div>
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <div className="flex flex-1 flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/20 md:flex-row dark:bg-slate-900">
               <div className="flex flex-1 items-center gap-2 px-3">
@@ -289,25 +308,6 @@ export default function Analyzer() {
             >
               Reset
             </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-xl border border-white/20 bg-white/10 p-1 backdrop-blur" role="radiogroup" aria-label="Device">
-              {[
-                ['mobile', Smartphone, 'Mobile'],
-                ['desktop', Monitor, 'Desktop'],
-                ['both', Layers, 'Both'],
-              ].map(([k, Icon, label]) => (
-                <button key={k} type="button" role="radio" aria-checked={strategy === k} disabled={scanning} onClick={() => setStrategy(k)} className={cx('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition', strategy === k ? 'bg-white text-brand-700 shadow' : 'text-white/80 hover:text-white')}>
-                  <Icon size={15} /> {label}
-                </button>
-              ))}
-            </div>
-            {projects.length > 0 && (
-              <select className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-white backdrop-blur outline-none [&>option]:text-slate-900" value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={scanning} aria-label="Project">
-                <option value="">No project</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            )}
           </div>
         </form>
       </section>
