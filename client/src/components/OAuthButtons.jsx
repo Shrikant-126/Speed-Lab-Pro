@@ -1,5 +1,5 @@
-// "Continue with Google / GitHub / Microsoft" (Supabase OAuth). Providers that are not enabled in
-// the Supabase project show a clear message instead of sending the user to an error page.
+// "Continue with Google / GitHub / Microsoft" (Supabase OAuth). The section stays hidden until a
+// provider is enabled in the Supabase project, and then shows only the enabled providers.
 import { useEffect, useState } from 'react';
 import { Github, Loader2 } from 'lucide-react';
 import { getSupabase, supabaseSettings } from '../lib/supabase.js';
@@ -67,10 +67,14 @@ export default function OAuthButtons() {
     }
   };
 
+  // Hidden until at least one provider is enabled in Supabase; then only enabled ones are shown.
+  const active = enabled ? PROVIDERS.filter((p) => enabled[p.key]) : [];
+  if (!active.length) return null;
+
   return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-3">
-        {PROVIDERS.map((p) => {
+      <div className={cx('grid gap-2', active.length === 2 && 'sm:grid-cols-2', active.length >= 3 && 'sm:grid-cols-3')}>
+        {active.map((p) => {
           const off = enabled && !enabled[p.key];
           return (
             <button
