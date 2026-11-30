@@ -11,3 +11,22 @@ additional_redirect_urls = [
   "https://speed-lab-pro-shri-personal1.vercel.app/**",
   "http://localhost:5173/**",
 ]
+
+# --- Higher email limit -------------------------------------------------------------------
+# The built-in Supabase mailer only sends ~2 auth emails per hour for the whole project.
+# To raise it: create a free SMTP account (Resend / Brevo / SendGrid), verify your domain,
+# put the SMTP password in .env as SUPABASE_AUTH_SMTP_PASS (never commit it), fill in the
+# values below, uncomment both blocks, then run:  npx supabase login && npx supabase link
+# && npx supabase config push
+#
+# [auth.email.smtp]
+# enabled = true
+# host = "smtp.resend.com"            # Brevo: smtp-relay.brevo.com · SendGrid: smtp.sendgrid.net
+# port = 465                          # Brevo/SendGrid: 587
+# user = "resend"                     # Brevo: your login email · SendGrid: "apikey"
+# pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+# admin_email = "no-reply@yourdomain.com"
+# sender_name = "SpeedLab Pro"
+#
+# [auth.rate_limit]
+# email_sent = 100                    # auth emails per hour (only allowed with custom SMTP)

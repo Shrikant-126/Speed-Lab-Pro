@@ -6,7 +6,7 @@ import multer from 'multer';
 import { convertImage, LIMITS, loadSharp } from '@speedlab/shared/images';
 import { safeFetch, readLimited } from '@speedlab/shared/net';
 import { requireUser } from '../middleware/auth.js';
-import { uploadLimiter } from '../middleware/limits.js';
+import { imageLimiter } from '../middleware/limits.js';
 
 const router = Router();
 const ALLOWED = /^image\/(jpeg|pjpeg|png|webp|avif|gif|tiff|heic|heif)$/;
@@ -43,7 +43,7 @@ router.get('/images/status', async (_req, res) => {
   res.json({ sharp: !!(await loadSharp()), limits: { ...LIMITS, maxFileBytes: maxFile } });
 });
 
-router.post('/images/convert', requireUser, uploadLimiter, upload.array('files', LIMITS.maxFiles), async (req, res, next) => {
+router.post('/images/convert', requireUser, imageLimiter, upload.array('files', LIMITS.maxFiles), async (req, res, next) => {
   try {
     const files = req.files || [];
     if (!files.length) return res.status(400).json({ error: 'Upload at least one JPG, PNG, WebP, AVIF, GIF or TIFF image' });
@@ -63,7 +63,7 @@ router.post('/images/convert', requireUser, uploadLimiter, upload.array('files',
   }
 });
 
-router.post('/images/convert-url', requireUser, uploadLimiter, async (req, res, next) => {
+router.post('/images/convert-url', requireUser, imageLimiter, async (req, res, next) => {
   try {
     const { url } = req.body || {};
     if (typeof url !== 'string') return res.status(400).json({ error: 'url is required' });

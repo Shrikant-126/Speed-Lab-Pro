@@ -16,11 +16,21 @@ export const apiLimiter = rateLimit({
 
 export const scanLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: Number(process.env.SCAN_RATE_LIMIT || 30),
+  limit: Number(process.env.SCAN_RATE_LIMIT || 100),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   keyGenerator,
   message: { error: 'Scan limit reached for this hour. Please try again later.', code: 'SCAN_RATE_LIMITED' },
+});
+
+// Image conversions (Image Optimizer "Download selected" / converter) – one request per image.
+export const imageLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: Number(process.env.IMAGE_RATE_LIMIT || 200),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator,
+  message: { error: 'Image conversion limit reached for this hour. Please try again later.', code: 'IMAGE_RATE_LIMITED' },
 });
 
 export const uploadLimiter = rateLimit({
