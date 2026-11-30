@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { LogIn, Mail, KeyRound, ArrowLeft } from 'lucide-react';
 import { getSupabase } from '../lib/supabase.js';
 import { Button, Notice, ErrorState, Select } from './ui.jsx';
+import PasswordInput from './PasswordInput.jsx';
 
 export default function SignInForm({ autoFocus = false, initialMode = 'signin' }) {
   const [email, setEmail] = useState('');
@@ -60,7 +61,7 @@ export default function SignInForm({ autoFocus = false, initialMode = 'signin' }
       )}
       {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
       <input className="input" type="email" required autoFocus={autoFocus} placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      {!['magic', 'reset'].includes(mode) && <input className="input" type="password" required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />}
+      {!['magic', 'reset'].includes(mode) && <PasswordInput required minLength={8} placeholder="Password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button type="submit" icon={mode === 'magic' || mode === 'reset' ? Mail : LogIn} loading={busy} className="w-full sm:w-auto">
           {mode === 'signup' ? 'Create account' : mode === 'magic' ? 'Send link' : mode === 'reset' ? 'Send reset link' : 'Sign in'}

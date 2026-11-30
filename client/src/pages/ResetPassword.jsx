@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { getSupabase, supabaseEnabled } from '../lib/supabase.js';
 import { Card, CardHeader, Button, ErrorState, Notice } from '../components/ui.jsx';
 import SignInForm from '../components/SignInForm.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function ResetPassword() {
   const { user, authReady } = useApp();
@@ -57,8 +58,8 @@ export default function ResetPassword() {
       <form onSubmit={submit} className="space-y-3">
         <p className="text-sm text-slate-500 dark:text-slate-400">Choose a new password for <b className="text-slate-800 dark:text-slate-100">{user.email}</b>.</p>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-        <input className="input" type="password" required minLength={8} autoFocus placeholder="New password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-        <input className="input" type="password" required minLength={8} placeholder="Repeat new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+        <PasswordInput required minLength={8} autoFocus placeholder="New password (min. 8 characters)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+        <PasswordInput required minLength={8} placeholder="Repeat new password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
         <Button type="submit" icon={KeyRound} loading={busy}>Save new password</Button>
         {err && <ErrorState title="Could not update password" message={err} />}
       </form>
