@@ -20,6 +20,7 @@ const CodeGenerator = lazy(() => import('./pages/CodeGenerator.jsx'));
 const History = lazy(() => import('./pages/History.jsx'));
 const Reports = lazy(() => import('./pages/Reports.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'));
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="history" element={<History />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="reset-password" element={<ResetPassword />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

@@ -62,7 +62,10 @@ export function AppProvider({ children }) {
         setSession(data.session);
         setAuthReady(true);
       });
-      sub = sb.auth.onAuthStateChange((_e, s) => setSession(s)).data.subscription;
+      sub = sb.auth.onAuthStateChange((event, s) => {
+        setSession(s);
+        if (event === 'PASSWORD_RECOVERY' && window.location.pathname !== '/reset-password') window.location.replace('/reset-password');
+      }).data.subscription;
     });
     return () => sub?.unsubscribe();
   }, []);
