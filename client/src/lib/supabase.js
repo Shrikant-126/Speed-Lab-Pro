@@ -16,6 +16,18 @@ export function getSupabase() {
   return clientPromise;
 }
 
+/** Public auth settings (which OAuth providers are enabled). Cached; null when unavailable. */
+let settingsPromise = null;
+export function supabaseSettings() {
+  if (!supabaseEnabled) return Promise.resolve(null);
+  if (!settingsPromise) {
+    settingsPromise = fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  }
+  return settingsPromise;
+}
+
 export async function getAccessToken() {
   const sb = await getSupabase();
   if (!sb) return null;

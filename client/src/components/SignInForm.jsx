@@ -4,6 +4,7 @@ import { LogIn, Mail, KeyRound, ArrowLeft, UserPlus, Clock } from 'lucide-react'
 import { getSupabase } from '../lib/supabase.js';
 import { Button, Notice, ErrorState, Select } from './ui.jsx';
 import PasswordInput from './PasswordInput.jsx';
+import OAuthButtons from './OAuthButtons.jsx';
 
 // Supabase's built-in mailer allows only a few auth emails per hour for the whole project.
 // When it is used up we remember until when, so the form can offer password sign-in instead.
@@ -122,6 +123,7 @@ export default function SignInForm({ autoFocus = false, initialMode = 'signin' }
 
   return (
     <form onSubmit={submit} className="space-y-3">
+      {mode !== 'reset' && <OAuthButtons />}
       {mode === 'reset' ? (
         <div>
           <p className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white"><KeyRound size={16} /> Reset your password</p>
