@@ -3,6 +3,7 @@ import { Timer, Plus, Trash2, MapPin, AlertTriangle } from 'lucide-react';
 import { buildDelayCode, DELAY_SCRIPTS, TRIGGERS } from '@speedlab/shared/codegen';
 import { Card, CardHeader, Button, Tabs, Notice, Badge } from '../ui.jsx';
 import CodeBlock from '../CodeBlock.jsx';
+import { forPlatform } from '../../lib/platform.js';
 
 /** Prefill IDs found by the SEO/analytics scan (GTM, GA4, Ads, Pixel, Clarity, Hotjar). */
 function detectedItems(report) {
@@ -24,6 +25,12 @@ export default function DelayBuilder({ report }) {
   const [fallbackMs, setFallbackMs] = useState(5000);
   const [consentMode, setConsentMode] = useState(!!report?.seo && !report.seo.analytics?.consentDefault && (detected.length > 0));
   const [target, setTarget] = useState(report?.platform?.name === 'wordpress' ? 'wordpress' : report?.platform?.name === 'shopify' ? 'shopify' : 'html');
+  const codeTabs = forPlatform(report, [
+    { key: 'html', label: 'HTML (footer)' },
+    { key: 'wordpress', label: 'WordPress (functions.php)' },
+    { key: 'shopify', label: 'Shopify (theme.liquid)' },
+  ]);
+  const activeTarget = codeTabs.some((t) => t.key === target) ? target : codeTabs[0].key;
 
   const update = (uid, patch) => setItems((list) => list.map((i) => (i.uid === uid ? { ...i, ...patch } : i)));
   const add = (key) => {
@@ -111,16 +118,16 @@ export default function DelayBuilder({ report }) {
       </Card>
 
       <Card>
-        <CardHeader title="Generated code" actions={<Tabs tabs={[{ key: 'html', label: 'HTML (footer)' }, { key: 'wordpress', label: 'WordPress (functions.php)' }, { key: 'shopify', label: 'Shopify (theme.liquid)' }]} value={target} onChange={setTarget} />} />
+        <CardHeader title="Generated code" actions={<Tabs tabs={codeTabs} value={activeTarget} onChange={setTarget} />} />
         <div className="space-y-4 p-5">
-          {target === 'html' && (
+          {activeTarget === 'html' && (
             <>
               {out.head && <CodeBlock code={out.head} language="html" title="1. Top of <head>" filename="speedlab-head.html" />}
               <CodeBlock code={out.script} language="html" title={`${out.head ? '2' : '1'}. Just before </body>`} filename="speedlab-delay.html" maxHeight={480} tone="after" />
             </>
           )}
-          {target === 'wordpress' && <CodeBlock code={out.php} language="php" title="functions.php (child theme) or Code Snippets plugin" filename="speedlab-delay.php" maxHeight={480} tone="after" />}
-          {target === 'shopify' && (
+          {activeTarget === 'wordpress' && <CodeBlock code={out.php} language="php" title="functions.php (child theme) or Code Snippets plugin" filename="speedlab-delay.php" maxHeight={480} tone="after" />}
+          {activeTarget === 'shopify' && (
             <>
               {out.head && <CodeBlock code={out.head} language="liquid" title="layout/theme.liquid – top of <head>" />}
               <CodeBlock code={out.liquid} language="liquid" title="layout/theme.liquid – just before </body>" filename="speedlab-delay.liquid" maxHeight={480} tone="after" />
