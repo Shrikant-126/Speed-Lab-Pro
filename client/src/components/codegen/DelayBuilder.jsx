@@ -19,6 +19,38 @@ function detectedItems(report) {
   ];
 }
 
+/** One code box per script: loader first, then each script with its name, ID and when it loads. */
+function ScriptBlocks({ blocks, field, language }) {
+  return (
+    <ol className="space-y-4">
+      {blocks.map((b, i) => (
+        <li key={b.key} className="space-y-1.5">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-400 text-xs font-bold text-[#04090a]">{i + 1}</span>
+            <p className="font-semibold text-slate-900 dark:text-white">{b.title}</p>
+            {b.key === 'loader' ? <Badge tone="blue">required once</Badge> : null}
+          </div>
+          {b.subtitle && <p className="pl-8 text-xs text-slate-500 dark:text-slate-400">{b.subtitle}</p>}
+          <CodeBlock code={b[field]} language={language} maxHeight={b.key === 'loader' ? 220 : 320} tone={b.key === 'loader' ? undefined : 'after'} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Everything in one box, collapsed by default, for copy-paste in one go. */
+function AllInOne({ code, language, filename, label = 'All blocks together (copy everything at once)' }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-white/10">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-medium text-slate-700 dark:text-slate-200">
+        {label} <span className="text-xs text-slate-400">{open ? 'Hide' : 'Show'}</span>
+      </button>
+      {open && <div className="border-t border-slate-200 p-3 dark:border-white/10"><CodeBlock code={code} language={language} filename={filename} maxHeight={480} tone="after" /></div>}
+    </div>
+  );
+}
+
 export default function DelayBuilder({ report }) {
   const detected = useMemo(() => detectedItems(report), [report]);
   const [items, setItems] = useState(() => (detected.length ? detected : [{ key: 'gtm', id: '' }]).map((i, n) => ({ ...i, uid: n, trigger: DELAY_SCRIPTS.find((d) => d.key === i.key).defaultTrigger, selector: DELAY_SCRIPTS.find((d) => d.key === i.key).selectorDefault || '' })));
@@ -27,6 +59,7 @@ export default function DelayBuilder({ report }) {
   const [target, setTarget] = useState(report?.platform?.name === 'wordpress' ? 'wordpress' : report?.platform?.name === 'shopify' ? 'shopify' : 'html');
   const codeTabs = forPlatform(report, [
     { key: 'html', label: 'HTML (footer)' },
+    { key: 'js', label: 'JavaScript (.js file)' },
     { key: 'wordpress', label: 'WordPress (functions.php)' },
     { key: 'shopify', label: 'Shopify (theme.liquid)' },
   ]);
@@ -122,15 +155,30 @@ export default function DelayBuilder({ report }) {
         <div className="space-y-4 p-5">
           {activeTarget === 'html' && (
             <>
-              {out.head && <CodeBlock code={out.head} language="html" title="1. Top of <head>" filename="speedlab-head.html" />}
-              <CodeBlock code={out.script} language="html" title={`${out.head ? '2' : '1'}. Just before </body>`} filename="speedlab-delay.html" maxHeight={480} tone="after" />
+              {out.head && <CodeBlock code={out.head} language="html" title="Top of <head> – Consent Mode defaults" filename="speedlab-head.html" />}
+              <p className="text-sm text-slate-600 dark:text-slate-300">Paste these blocks <b>just before &lt;/body&gt;</b>, in this order. Each script has its own &lt;script&gt; tag, so you can see — and remove — each one separately.</p>
+              <ScriptBlocks blocks={out.blocks} field="html" language="html" />
+              <AllInOne code={out.script} language="html" filename="speedlab-delay.html" />
+            </>
+          )}
+          {activeTarget === 'js' && (
+            <>
+              {out.head && <CodeBlock code={out.head} language="html" title="Top of <head> – Consent Mode defaults (keep as HTML)" filename="speedlab-head.html" />}
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Plain JavaScript (no &lt;script&gt; tags) – for a .js file, a bundler, or a "custom JavaScript" box in your theme/tag manager. Save it as <code>speedlab-delay.js</code> and include it once before &lt;/body&gt;:
+              </p>
+              <CodeBlock code={'<script src="/speedlab-delay.js" defer></script>'} language="html" title="Include the file" />
+              <ScriptBlocks blocks={out.blocks} field="js" language="javascript" />
+              <AllInOne code={out.js} language="javascript" filename="speedlab-delay.js" label="Whole file – speedlab-delay.js" />
             </>
           )}
           {activeTarget === 'wordpress' && <CodeBlock code={out.php} language="php" title="functions.php (child theme) or Code Snippets plugin" filename="speedlab-delay.php" maxHeight={480} tone="after" />}
           {activeTarget === 'shopify' && (
             <>
               {out.head && <CodeBlock code={out.head} language="liquid" title="layout/theme.liquid – top of <head>" />}
-              <CodeBlock code={out.liquid} language="liquid" title="layout/theme.liquid – just before </body>" filename="speedlab-delay.liquid" maxHeight={480} tone="after" />
+              <p className="text-sm text-slate-600 dark:text-slate-300">Online Store → Themes → Edit code → <code>layout/theme.liquid</code>: paste these blocks <b>just before &lt;/body&gt;</b>, in this order.</p>
+              <ScriptBlocks blocks={out.blocks} field="html" language="liquid" />
+              <AllInOne code={out.liquid} language="liquid" filename="speedlab-delay.liquid" />
             </>
           )}
           {out.notes.length > 0 && (

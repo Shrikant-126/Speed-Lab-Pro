@@ -87,3 +87,21 @@ test('imagePlan flags a WebP that Sharp re-encodes much smaller as compressible'
   assert.ok(plan.codes.includes('poor-compression'));
   assert.equal(plan.savingsBytes, 429000);
 });
+
+test('buildDelayCode gives one labelled <script> block per script and a runnable .js file', async () => {
+  const { buildDelayCode } = await import('../src/codegen/delayLoader.js');
+  const o = buildDelayCode([{ key: 'gtm', id: 'GTM-TW78WGJV' }, { key: 'gtm', id: 'GTM-MLRSRZ3' }], { fallbackMs: 5000 });
+  assert.deepEqual(o.blocks.map((b) => b.title), ['SpeedLab delay loader', 'Google Tag Manager – GTM-TW78WGJV', 'Google Tag Manager – GTM-MLRSRZ3']);
+  assert.equal((o.script.match(/<script>/g) || []).length, 3);
+  assert.ok(o.blocks[1].html.startsWith('<!-- Google Tag Manager – GTM-TW78WGJV'));
+  assert.ok(!o.js.includes('<script>\n'));
+  // Run the .js file in a tiny fake browser and trigger an interaction: both containers load.
+  const listeners = {};
+  const loaded = [];
+  const w = { addEventListener: (e, fn) => { (listeners[e] ||= []).push(fn); }, removeEventListener() {}, dataLayer: [] };
+  const d = { readyState: 'complete', createElement: () => ({ setAttribute() {} }), head: { appendChild: (s) => loaded.push(s.src) } };
+  w.window = w;
+  new Function('window', 'document', 'setTimeout', 'console', `with (window) { ${o.js} }`)(w, d, () => {}, console);
+  listeners.pointerdown[0]();
+  assert.deepEqual(loaded, ['https://www.googletagmanager.com/gtm.js?id=GTM-TW78WGJV', 'https://www.googletagmanager.com/gtm.js?id=GTM-MLRSRZ3']);
+});

@@ -27,6 +27,17 @@ export const TRIGGERS = {
 
 const q = (s) => JSON.stringify(String(s));
 
+function whenText(trigger, { ms, selector }) {
+  switch (trigger) {
+    case 'idle': return 'loads when the browser is idle after the page has loaded';
+    case 'timeout': return `loads ${Math.round(ms / 100) / 10} s after the page has loaded`;
+    case 'visible': return `loads when ${selector || 'the element'} scrolls into view`;
+    case 'focus': return `loads when the visitor starts using the form ${selector || ''}`.trim();
+    case 'click': return 'loads only when the visitor clicks the video';
+    default: return `loads on the first user interaction (or ${Math.round(ms / 100) / 10} s after load)`;
+  }
+}
+
 const RUNTIME = `/* SpeedLab delay loader – runs tasks on interaction / idle / visibility / focus */
 (function (w, d) {
   if (w.SpeedLabDelay) return;
@@ -95,6 +106,7 @@ export function buildDelayCode(items, { fallbackMs = 5000, consentMode = false }
   const notes = [];
   const remove = [];
   const head = [];
+  const meta = [];
 
   for (const it of items) {
     const def = DELAY_SCRIPTS.find((d) => d.key === it.key);
@@ -103,6 +115,7 @@ export function buildDelayCode(items, { fallbackMs = 5000, consentMode = false }
     const trigger = it.trigger || def.defaultTrigger;
     const selector = it.selector || def.selectorDefault;
     const opts = { ms: Number(it.ms) || fallbackMs, selector };
+    const before = tasks.length;
     switch (it.key) {
       case 'gtm':
         tasks.push(`// Google Tag Manager (${id})\n${wrap(trigger, `w = window; w.dataLayer = w.dataLayer || [];\nw.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });\nSpeedLabDelay.loadScript('https://www.googletagmanager.com/gtm.js?id=${id}');`, opts).replace('w = window;', 'var w = window;')}`);
@@ -168,13 +181,40 @@ export function buildDelayCode(items, { fallbackMs = 5000, consentMode = false }
       default:
         break;
     }
+    if (tasks.length > before) {
+      const realTrigger = it.key === 'youtube' ? 'click' : it.key === 'maps' ? 'visible' : trigger;
+      meta.push({ key: it.key, label: def.label, id, when: whenText(realTrigger, opts) });
+    }
   }
+
+  // One block per script: the shared loader first, then each script with its own name/ID.
+  const blocks = [
+    {
+      key: 'loader',
+      title: 'SpeedLab delay loader',
+      subtitle: 'Required once per page, before the scripts below. It does nothing by itself.',
+      js: RUNTIME,
+    },
+    ...tasks.map((t, i) => {
+      const m = meta[i] || {};
+      const js = t.replace(/^\/\/[^\n]*\n/, '');
+      return {
+        key: `${m.key || 'task'}-${i}`,
+        title: m.id && !['youtube', 'maps', 'custom'].includes(m.key) ? `${m.label} – ${m.id}` : m.label || `Script ${i + 1}`,
+        subtitle: m.when ? m.when.charAt(0).toUpperCase() + m.when.slice(1) + '.' : '',
+        js,
+      };
+    }),
+  ];
+  const comment = (b) => `<!-- ${b.key === 'loader' ? 'SpeedLab delay loader (required once, before the scripts below)' : `${b.title} – ${b.subtitle.replace(/\.$/, '').toLowerCase()}`} -->`;
+  for (const b of blocks) b.html = `${comment(b)}\n<script>\n${b.js}\n</script>`;
+  const jsFile = `/* SpeedLab Pro – delayed third-party scripts (speedlab-delay.js)\n * Include once, before </body>:  <script src="/speedlab-delay.js" defer></script>\n */\n\n${blocks.map((b) => `/* ===== ${b.title}${b.subtitle ? ` – ${b.subtitle}` : ''} ===== */\n${b.js}`).join('\n\n')}\n`;
 
   if (consentMode) {
     head.push(`<!-- Consent Mode v2 defaults: keep in <head>, BEFORE any Google tag -->\n<script>\n  window.dataLayer = window.dataLayer || [];\n  function gtag(){dataLayer.push(arguments);}\n  gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied', wait_for_update: 500 });\n</script>`);
   }
 
-  const script = `<script>\n${RUNTIME}\n\n${tasks.join('\n\n')}\n</script>`;
+  const script = blocks.map((b) => b.html).join('\n\n');
   const php = `<?php
 /**
  * SpeedLab Pro – delayed third-party scripts.
@@ -200,6 +240,8 @@ ${script}`;
 
   return {
     head: head.join('\n'),
+    blocks,
+    js: jsFile,
     script,
     php,
     liquid,
