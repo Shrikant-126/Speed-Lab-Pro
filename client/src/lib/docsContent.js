@@ -108,6 +108,7 @@ export const DOCS = [
         blocks: [
           { p: 'Start a scan: enter the URL, choose Mobile, Desktop or Both, then Analyze now. Progress for each device is shown live; results appear below with a Mobile vs Desktop comparison.' },
           { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
+          { p: 'Project dropdown (shown once you have projects): the scan is saved inside that project – a folder for one website or client. It only labels the scan; it does not change the URL or the results. Pick the project that matches the URL you are scanning, or “No project”.' },
           { example: 'Example: https://www.winyahbayclub.com + Both → two results cards (mobile and desktop) with scores and metrics.' },
         ],
       },
@@ -239,6 +240,7 @@ export const DOCS = [
         id: 'p-history', title: 'Scan History', path: '/history', summary: "All saved scans; compare two scans before and after a fix.",
         blocks: [
           { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
+          { p: 'Website projects: create a project with a name and its URL (e.g. “winyahbayclub” – https://www.winyahbayclub.com). Then choose it in Website Analyzer when scanning, and use the “All projects” filter here to see only that website’s scans. Deleting a project keeps its scans, they just become unassigned.' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
         ],
       },
