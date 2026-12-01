@@ -1,5 +1,6 @@
 // Decorative rotating dotted globe for the Analyzer hero: land dots, and curved arcs that jump
-// between cities with a small label on arrival. Pure canvas, no libraries; pauses when hidden.
+// between cities with a small label on arrival. Drag with mouse or finger to rotate it.
+// Pure canvas, no libraries; pauses when hidden.
 import { useEffect, useRef } from 'react';
 
 // Land mask: one row per latitude band (from -58° every 2.6°): [dotsInRow, start, length, start, length, …]
@@ -68,7 +69,14 @@ export default function GlobeHero({ className = '' }) {
     let raf = 0;
     let visible = true;
     let spin = -1.2;
-    const tilt = 0.38;
+    let tilt = 0.38;
+    // Drag to rotate (mouse / touch / pen) with a little inertia afterwards.
+    let dragging = false;
+    let px = 0;
+    let py = 0;
+    let vel = 0;
+    const ARC_GROW = 2.2;
+    const ARC_END = 4.6;
     const arcs = [];
     let lastSpawn = 0;
     let last = performance.now();
@@ -96,7 +104,12 @@ export default function GlobeHero({ className = '' }) {
     const draw = (now) => {
       const dt = Math.min(64, now - last);
       last = now;
-      if (!reduce) spin += dt * 0.00012;
+      if (!dragging) {
+        if (Math.abs(vel) > 0.00002) {
+          spin += vel * dt;
+          vel *= Math.pow(0.94, dt / 16);
+        } else if (!reduce) spin += dt * 0.00012;
+      }
       const R = Math.min(w, h) * 0.46;
       const cx = w * 0.56;
       const cy = h * 0.5;
@@ -126,7 +139,7 @@ export default function GlobeHero({ className = '' }) {
       }
 
       // spawn arcs
-      if (!reduce && now - lastSpawn > 1500 && arcs.length < 4) {
+      if (!reduce && now - lastSpawn > 2800 && arcs.length < 3) {
         lastSpawn = now;
         const [a, b] = pickPair();
         arcs.push({ a: toVec(a[1], a[2]), b: toVec(b[1], b[2]), to: b[0], tag: METRIC_TAGS[Math.floor(Math.random() * METRIC_TAGS.length)], start: now });
@@ -140,8 +153,10 @@ export default function GlobeHero({ className = '' }) {
       for (let i = arcs.length - 1; i >= 0; i -= 1) {
         const arc = arcs[i];
         const age = (now - arc.start) / 1000;
-        const grow = Math.min(1, age / 1.1);
-        const fade = age > 2.6 ? Math.max(0, 1 - (age - 2.6) / 0.8) : 1;
+        const grow = Math.min(1, age / ARC_GROW);
+        // ease-in-out so the arc lifts off and lands softly
+        const eased = grow < 0.5 ? 2 * grow * grow : 1 - Math.pow(-2 * grow + 2, 2) / 2;
+        const fade = age > ARC_END ? Math.max(0, 1 - (age - ARC_END) / 1.0) : 1;
         if (fade <= 0) {
           arcs.splice(i, 1);
           continue;
@@ -152,7 +167,7 @@ export default function GlobeHero({ className = '' }) {
         ctx.lineWidth = 1.6;
         ctx.lineCap = 'round';
         let prev = null;
-        for (let s = 0; s <= steps * grow; s += 1) {
+        for (let s = 0; s <= steps * eased; s += 1) {
           const t = s / steps;
           const pt = project(slerp(arc.a, arc.b, t), 1 + Math.sin(Math.PI * t) * height);
           if (prev && pt.z > -0.2 && prev.z > -0.2) {
@@ -184,7 +199,7 @@ export default function GlobeHero({ className = '' }) {
         if (grow >= 1) {
           const ep = project(arc.b);
           if (ep.z > 0) {
-            const pr = (age - 1.1) * 18;
+            const pr = (age - ARC_GROW) * 12;
             ctx.strokeStyle = `rgba(52,211,153,${Math.max(0, 0.7 - pr / 40) * fade})`;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -194,7 +209,7 @@ export default function GlobeHero({ className = '' }) {
             ctx.beginPath();
             ctx.arc(ep.x, ep.y, 3, 0, Math.PI * 2);
             ctx.fill();
-            const labelA = Math.min(1, (age - 1.1) / 0.3) * fade;
+            const labelA = Math.min(1, (age - ARC_GROW) / 0.4) * fade;
             ctx.font = '600 11px Inter Variable, system-ui, sans-serif';
             const tw = Math.max(ctx.measureText(arc.to).width, (ctx.font = '400 10px Inter Variable, system-ui, sans-serif', ctx.measureText(arc.tag).width));
             const bx = Math.min(w - tw - 22, ep.x + 10);
@@ -218,7 +233,7 @@ export default function GlobeHero({ className = '' }) {
           }
         }
       }
-      if (!reduce && visible) raf = requestAnimationFrame(draw);
+      if ((!reduce || dragging || Math.abs(vel) > 0.00002) && visible) raf = requestAnimationFrame(draw);
     };
 
     const start = () => {
@@ -238,6 +253,37 @@ export default function GlobeHero({ className = '' }) {
       if (visible) start();
     });
     io.observe(canvas);
+    const down = (e) => {
+      dragging = true;
+      vel = 0;
+      px = e.clientX;
+      py = e.clientY;
+      canvas.setPointerCapture?.(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+      start();
+    };
+    const move = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - px;
+      const dy = e.clientY - py;
+      px = e.clientX;
+      py = e.clientY;
+      const k = 1 / Math.max(120, Math.min(w, h) * 0.46);
+      spin += dx * k;
+      tilt = Math.max(-0.35, Math.min(1.0, tilt + dy * k));
+      vel = (dx * k) / 16;
+    };
+    const up = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      canvas.releasePointerCapture?.(e.pointerId);
+      canvas.style.cursor = 'grab';
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
     const onVis = () => {
       visible = document.visibilityState === 'visible';
       if (visible) start();
@@ -248,8 +294,12 @@ export default function GlobeHero({ className = '' }) {
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', up);
+      canvas.removeEventListener('pointercancel', up);
     };
   }, []);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className={`pointer-events-none block h-full w-full ${className}`} />;
+  return <canvas ref={canvasRef} aria-hidden="true" title="Drag to rotate" className={`block h-full w-full cursor-grab touch-none select-none ${className}`} />;
 }

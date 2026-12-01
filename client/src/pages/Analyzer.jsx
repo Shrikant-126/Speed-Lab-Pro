@@ -293,7 +293,7 @@ export default function Analyzer() {
       <section className="hero-surface animate-fade-up px-5 py-8 sm:px-10 sm:py-12">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[40%] max-w-[480px] lg:block [mask-image:linear-gradient(to_left,black_75%,transparent)]">
+        <div className="absolute inset-y-0 right-0 hidden w-[40%] max-w-[480px] lg:block [mask-image:linear-gradient(to_left,black_75%,transparent)]">
           <GlobeHero />
         </div>
         <div className="relative max-w-3xl lg:max-w-[58%]">
