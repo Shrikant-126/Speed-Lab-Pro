@@ -154,6 +154,7 @@ export const DOCS = [
         id: 'p-css', title: 'CSS Analyzer', path: '/css', summary: "Unused and render-blocking CSS, who added it, and web fonts.",
         blocks: [
           { p: 'Stat cards (click to jump to the section), “Unused CSS – which files” grouped by 1st/3rd party with who added each file (plugin, theme, cache plugin), “Render-blocking resources” with the delay in ms and the fix, Preload & priority hints, all stylesheets and web fonts.' },
+          { p: 'Preload & priority hints has its own tabs: Recommendations (what to preload, give fetchpriority, preconnect, load async or defer), Optimized <head> (a ready <head> block in the right order) and the code for your platform (Shopify Liquid or WordPress).' },
           { example: 'Example: fkcuh.css – Combined by cache plugin – 40.8 KB unused (91%) → enable “Remove unused CSS” in the cache plugin.' },
         ],
       },
