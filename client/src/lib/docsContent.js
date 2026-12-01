@@ -96,7 +96,7 @@ export const DOCS = [
     blocks: [{ p: 'Every page in the left menu explained. All pages (except Website Analyzer, History, Reports and Settings) show the scan that is currently selected at the top – switch Mobile/Desktop with the toggle in the header.' }],
     children: [
       {
-        id: 'p-overview', title: 'Overview', path: '/',
+        id: 'p-overview', title: 'Overview', path: '/', summary: "Score, key metrics, screenshot and top issues of the selected scan.",
         blocks: [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
@@ -104,7 +104,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-analyzer', title: 'Website Analyzer', path: '/analyzer',
+        id: 'p-analyzer', title: 'Website Analyzer', path: '/analyzer', summary: "Start a scan for Mobile, Desktop or both and follow its progress.",
         blocks: [
           { p: 'Start a scan: enter the URL, choose Mobile, Desktop or Both, then Analyze now. Progress for each device is shown live; results appear below with a Mobile vs Desktop comparison.' },
           { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
@@ -112,7 +112,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-cwv', title: 'Core Web Vitals', path: '/core-web-vitals',
+        id: 'p-cwv', title: 'Core Web Vitals', path: '/core-web-vitals', summary: "Lab vs real-user Core Web Vitals and the elements that cause them.",
         blocks: [
           { p: 'Lab values (one simulated Lighthouse load) next to field values (75th percentile of real Chrome users, last 28 days). Google uses field data for ranking.' },
           { p: '“Why is each metric slow?” has a tab per metric – CLS, LCP, INP/TBT, FCP, TTFB – listing the exact elements or files Lighthouse blamed, cut out of the page screenshot, with the cause and the fix.' },
@@ -120,7 +120,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-lcp', title: 'LCP Analysis', path: '/lcp',
+        id: 'p-lcp', title: 'LCP Analysis', path: '/lcp', summary: "Why the main content is slow, split into its 4 phases.",
         blocks: [
           { p: 'Splits Largest Contentful Paint into its four parts: Time to first byte, Resource load delay, Resource load time and Element render delay. The largest part tells you what to fix.' },
           { p: 'Also shows the LCP element (image or text) highlighted on the screenshot and checks fetchpriority, lazy-loading and preload.' },
@@ -128,7 +128,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-images', title: 'Image Optimizer', path: '/images',
+        id: 'p-images', title: 'Image Optimizer', path: '/images', summary: "Which images to resize, convert or lazy-load – and download them optimized.",
         blocks: [
           { p: 'Tab “Scan results”:' },
           {
@@ -143,7 +143,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-video', title: 'Video Optimizer', path: '/videos',
+        id: 'p-video', title: 'Video Optimizer', path: '/videos', summary: "Video and embed problems, plus in-browser video compression.",
         blocks: [
           { p: 'Tab “Scan results”: HTML and background videos, autoplay, posters, preload settings, mobile downloads and YouTube/Vimeo embeds (with click-to-play facade code).' },
           { p: 'Tab “Compress video”: compress a video in your browser (ffmpeg.wasm) – nothing is uploaded.' },
@@ -151,35 +151,35 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-css', title: 'CSS Analyzer', path: '/css',
+        id: 'p-css', title: 'CSS Analyzer', path: '/css', summary: "Unused and render-blocking CSS, who added it, and web fonts.",
         blocks: [
           { p: 'Stat cards (click to jump to the section), “Unused CSS – which files” grouped by 1st/3rd party with who added each file (plugin, theme, cache plugin), “Render-blocking resources” with the delay in ms and the fix, Preload & priority hints, all stylesheets and web fonts.' },
           { example: 'Example: fkcuh.css – Combined by cache plugin – 40.8 KB unused (91%) → enable “Remove unused CSS” in the cache plugin.' },
         ],
       },
       {
-        id: 'p-js', title: 'JavaScript Analyzer', path: '/javascript',
+        id: 'p-js', title: 'JavaScript Analyzer', path: '/javascript', summary: "Unused, blocking and slow JavaScript, by file and owner.",
         blocks: [
           { p: 'Scripts, JS size, unused JS, execution time and DOM size; unused JavaScript by file and owner; render-blocking scripts; main-thread work breakdown; long tasks; event listeners (full worker only).' },
           { example: 'Example: Google Maps JS 393 KB, 56% unused → load the map only when the visitor clicks it.' },
         ],
       },
       {
-        id: 'p-network', title: 'Network Analysis', path: '/network',
+        id: 'p-network', title: 'Network Analysis', path: '/network', summary: "Server speed, redirects, compression, caching and CDN.",
         blocks: [
           { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall.' },
           { example: 'Example: 2 redirects (http → https → www) add 400 ms → link directly to the final URL.' },
         ],
       },
       {
-        id: 'p-third', title: 'Third-Party Scripts', path: '/third-party',
+        id: 'p-third', title: 'Third-Party Scripts', path: '/third-party', summary: "Cost of analytics, chat, pixels and maps – and how to load them safely.",
         blocks: [
           { p: 'Every external service (analytics, tag managers, pixels, chat, reviews, maps) with its download size and CPU time, and a safe loading strategy (delay until interaction, facade, remove).' },
           { example: 'Example: Tawk.to chat 300 KB, 450 ms CPU → delay until first interaction (Code Generator → Delay / lazy scripts).' },
         ],
       },
       {
-        id: 'p-seo', title: 'SEO & Analytics', path: '/seo',
+        id: 'p-seo', title: 'SEO & Analytics', path: '/seo', summary: "SEO and tracking checks in 8 tabs, with fixes and Excel export.",
         blocks: [
           { p: 'SEO and tracking checks for the page. Failed and warning checks come first; click a check for the explanation, the fix and code. Results can be exported to Excel with Progress/Owner columns and imported back to track the team’s work.' },
           {
@@ -200,7 +200,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-suggestions', title: 'Optimization Suggestions', path: '/suggestions',
+        id: 'p-suggestions', title: 'Optimization Suggestions', path: '/suggestions', summary: "All problems as a PageSpeed-style list and as a detailed fix list.",
         blocks: [
           {
             table: {
@@ -216,7 +216,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-codegen', title: 'Code Generator', path: '/code-generator',
+        id: 'p-codegen', title: 'Code Generator', path: '/code-generator', summary: "Ready code for your platform: fixes, delayed scripts, WP plugin, uploads.",
         blocks: [
           {
             table: {
@@ -235,21 +235,21 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-history', title: 'Scan History', path: '/history',
+        id: 'p-history', title: 'Scan History', path: '/history', summary: "All saved scans; compare two scans before and after a fix.",
         blocks: [
           { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
         ],
       },
       {
-        id: 'p-reports', title: 'Reports', path: '/reports',
+        id: 'p-reports', title: 'Reports', path: '/reports', summary: "Client reports as PDF, Word or Excel – mobile and desktop together.",
         blocks: [
           { p: 'Download a client-ready report as PDF, Word (.docx) or Excel (.xlsx). Choose “Mobile + Desktop” to put both devices in one report, or “Only this scan” for a single device (with optional before/after comparison).' },
           { list: ['PDF: cover with score gauges and verdict, metric cards, what is good, what to fix first, details.', 'Word: the same content, editable.', 'Excel: Summary, Speed metrics, Fix list (with Status/Owner/Notes), Images, CSS & JavaScript, Third parties, Glossary.'] },
         ],
       },
       {
-        id: 'p-settings', title: 'Settings', path: '/settings',
+        id: 'p-settings', title: 'Settings', path: '/settings', summary: "Appearance, defaults, account, system status and this documentation.",
         blocks: [
           { p: 'Tab “General”: appearance (light/dark/system), default device for scans, account (sign in/out), system status (which engines are available) and clearing local data.' },
           { p: 'Tab “Documentation”: this document, with a PDF download.' },

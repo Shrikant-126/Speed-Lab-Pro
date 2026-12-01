@@ -77,6 +77,7 @@ function Section({ s, level = 1 }) {
           </Link>
         )}
       </div>
+      {s.summary && <p className="text-sm font-medium text-brand-700 dark:text-brand-300">{s.summary}</p>}
       {s.blocks.map((b, i) => <Block key={i} b={b} />)}
       {s.children?.length ? <div className="space-y-4 pt-1">{s.children.map((c) => <Section key={c.id} s={c} level={2} />)}</div> : null}
     </section>
