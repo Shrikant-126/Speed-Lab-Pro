@@ -29,6 +29,21 @@ const writeLs = (k, v) => {
   }
 };
 
+/** Same website regardless of http/https, www and path: "haloluxe.com". */
+const siteOf = (u) => {
+  const v = String(u || '').trim();
+  if (!v) return '';
+  try {
+    return new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`).host.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return '';
+  }
+};
+const projectFor = (list, u) => {
+  const h = siteOf(u);
+  return h ? list.find((p) => siteOf(p.url) === h) || null : null;
+};
+
 const STEP_ICON = {
   pending: <Circle size={16} className="text-slate-300 dark:text-slate-600" />,
   running: <Loader2 size={16} className="animate-spin text-brand-600" />,
@@ -170,8 +185,30 @@ export default function Analyzer() {
   const needsSignIn = supabaseEnabled && authReady && !user;
 
   useEffect(() => {
-    api('/projects').then(setProjects).catch(() => setProjects([]));
+    api('/projects')
+      .then((list) => {
+        setProjects(list);
+        // Pre-select the project that matches the remembered URL.
+        const m = projectFor(list, url);
+        if (m) setProjectId(m.id);
+      })
+      .catch(() => setProjects([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Typing/pasting a URL selects that website's project; choosing a project fills in its URL.
+  const changeUrl = (v) => {
+    setUrl(v);
+    const m = projectFor(projects, v);
+    if (m) setProjectId(m.id);
+  };
+  const changeProject = (id) => {
+    setProjectId(id);
+    const p = projects.find((x) => x.id === id);
+    if (p?.url) setUrl(p.url);
+  };
+  const selectedProject = projects.find((x) => x.id === projectId) || null;
+  const projectMismatch = !!(selectedProject && siteOf(url) && siteOf(selectedProject.url) && siteOf(url) !== siteOf(selectedProject.url));
 
   const run = async (value, strat, baselineId) => {
     setLocalError(null);
@@ -216,6 +253,7 @@ export default function Analyzer() {
   const reset = () => {
     resetScan();
     setUrl('');
+    setProjectId('');
     setLocalError(null);
     setSubmitting(false);
     setStrategy(defaultStrategy || 'both');
@@ -224,6 +262,7 @@ export default function Analyzer() {
 
   const retest = (r) => {
     setUrl(r.finalUrl || r.url);
+    setProjectId(projectFor(projects, r.finalUrl || r.url)?.id || '');
     setStrategy(r.strategy);
     run(r.finalUrl || r.url, r.strategy);
   };
@@ -278,7 +317,7 @@ export default function Analyzer() {
               ))}
             </div>
             {projects.length > 0 && (
-              <select className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-white backdrop-blur outline-none [&>option]:text-slate-900" value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={scanning} aria-label="Project">
+              <select className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-white backdrop-blur outline-none [&>option]:text-slate-900" value={projectId} onChange={(e) => changeProject(e.target.value)} disabled={scanning} aria-label="Project" title="Choosing a project fills in its URL">
                 <option value="">No project</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
@@ -289,7 +328,7 @@ export default function Analyzer() {
               <div className="flex flex-1 items-center gap-2 px-3">
                 <Globe size={18} className="shrink-0 text-slate-400" />
                 <label htmlFor="url" className="sr-only">Website URL</label>
-                <input id="url" className="url-input w-full bg-transparent py-2.5 text-[15px] text-slate-900 placeholder-slate-400 outline-none dark:text-white" placeholder="https://www.yourstore.com" value={url} onChange={(e) => setUrl(e.target.value)} disabled={scanning} autoComplete="url" inputMode="url" />
+                <input id="url" className="url-input w-full bg-transparent py-2.5 text-[15px] text-slate-900 placeholder-slate-400 outline-none dark:text-white" placeholder="https://www.yourstore.com" value={url} onChange={(e) => changeUrl(e.target.value)} disabled={scanning} autoComplete="url" inputMode="url" />
               </div>
               {scanning ? (
                 <Button variant="danger" size="lg" icon={XCircle} onClick={cancelScan}>Cancel scan</Button>
@@ -309,6 +348,16 @@ export default function Analyzer() {
               Reset
             </Button>
           </div>
+          {projectMismatch && !scanning && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-3 py-2 text-sm text-amber-100" role="alert">
+              <AlertTriangle size={15} className="shrink-0 text-amber-300" />
+              <span className="mr-auto">
+                This URL ({siteOf(url)}) is not the website of project <b>{selectedProject.name}</b> ({siteOf(selectedProject.url)}) – the scan would be saved in the wrong project.
+              </span>
+              <button type="button" onClick={() => setUrl(selectedProject.url)} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/25">Use project URL</button>
+              <button type="button" onClick={() => setProjectId('')} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/25">Save without project</button>
+            </div>
+          )}
         </form>
       </section>
       {(localError || scanError) && <ErrorState title="Cannot start scan" message={localError || scanError} />}

@@ -108,7 +108,7 @@ export const DOCS = [
         blocks: [
           { p: 'Start a scan: enter the URL, choose Mobile, Desktop or Both, then Analyze now. Progress for each device is shown live; results appear below with a Mobile vs Desktop comparison.' },
           { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
-          { p: 'Project dropdown (shown once you have projects): the scan is saved inside that project – a folder for one website or client. It only labels the scan; it does not change the URL or the results. Pick the project that matches the URL you are scanning, or “No project”.' },
+          { p: 'Project dropdown (shown once you have projects): the scan is saved inside that project – a folder for one website or client. Choosing a project fills in its URL; typing or pasting a URL selects that website’s project automatically (http/https and www are ignored). If the URL and the project do not match, a warning offers “Use project URL” or “Save without project”. Projects only label scans – they do not change the results.' },
           { example: 'Example: https://www.winyahbayclub.com + Both → two results cards (mobile and desktop) with scores and metrics.' },
         ],
       },
