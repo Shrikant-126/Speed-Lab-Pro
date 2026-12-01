@@ -1,7 +1,7 @@
 // Client-side PDF report (jsPDF + jspdf-autotable, lazy-loaded). Plain-language, visual layout:
 // cover with score gauge and verdict, metric cards, what is good, what to fix first, details.
 
-import { buildReportModel } from './reportModel.js';
+import { buildReportModel, buildCombinedModel } from './reportModel.js';
 
 const C = {
   ink: [15, 23, 42],
@@ -36,11 +36,14 @@ const clean = (s) =>
     .replace(/[​-‍﻿]/g, '')
     .replace(/[^\x00-\xff]/g, (ch) => (WIN1252.has(ch) ? ch : ''));
 
-export async function generatePdfReport({ report, compare = null }) {
+export async function generatePdfReport({ report, reports, compare = null }) {
   const [{ jsPDF }, autoTableMod] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const pick = (mod) => [mod?.default, mod?.autoTable, mod?.default?.default, mod?.default?.autoTable].find((f) => typeof f === 'function');
   const autoTable = pick(autoTableMod);
-  const m = buildReportModel(report, compare);
+  const m = reports?.length > 1 ? buildCombinedModel(reports) : buildReportModel(report || reports[0], compare);
+  const both = !!m.combined;
+  const devCol = (r) => (both ? [r.deviceText || ''] : []);
+  const devHead = both ? ['Device'] : [];
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
@@ -75,7 +78,7 @@ export async function generatePdfReport({ report, compare = null }) {
     return doc.getTextWidth(clean(label)) + 12;
   };
   const section = (title, subtitle) => {
-    ensure(70);
+    ensure(120);
     y += 14;
     doc.setFillColor(...C.brand);
     doc.roundedRect(M, y - 13, 4, 18, 2, 2, 'F');
@@ -145,26 +148,44 @@ export async function generatePdfReport({ report, compare = null }) {
   text(hostLines, M, 120);
   let cy = 120 + (hostLines.length - 1) * 30 + 24;
   font('normal', 9, [170, 185, 190]);
-  for (const [k, v] of [['Scanned', m.date], ['Device', m.device], ['Platform', m.platform]]) {
+  const infoRows = both
+    ? [...m.devices.map((dv) => [`${dv.device}`, `scanned ${dv.date}`]), ['Platform', m.platform]]
+    : [['Scanned', m.date], ['Device', m.device], ['Platform', m.platform]];
+  for (const [k, v] of infoRows) {
     text(`${k}:`, M, cy);
     font('bold', 9, [235, 240, 242]);
-    text(v, M + 55, cy);
+    const vl = lines(v, W / 2 - M - 50);
+    text(vl, M + 55, cy);
     font('normal', 9, [170, 185, 190]);
-    cy += 15;
+    cy += 15 * vl.length;
   }
 
   // verdict
   const vRating = m.performance.rating;
   cy += 14;
-  pill(m.verdict.label.toUpperCase(), M, cy, [255, 255, 255], RATE[vRating], 10);
+  if (both) {
+    let vx = M;
+    for (const dv of m.devices) vx += pill(`${dv.device.toUpperCase()} · ${dv.verdict.label.toUpperCase()}`, vx, cy, [255, 255, 255], RATE[dv.performance.rating], 9) + 8;
+  } else pill(m.verdict.label.toUpperCase(), M, cy, [255, 255, 255], RATE[vRating], 10);
   font('normal', 10, [215, 225, 228]);
   const vt = lines(m.verdict.text, W / 2 - M + 10);
   text(vt, M, cy + 24);
 
-  // big gauge
-  gauge(W - 150, 165, 78, m.performance.value, vRating, 14, 46, true);
-  font('bold', 9, [170, 185, 190]);
-  text('PERFORMANCE SCORE', W - 150, 268, { align: 'center' });
+  // score gauge(s)
+  if (both) {
+    m.devices.forEach((dv, i) => {
+      const gx = W - 215 + i * 125;
+      gauge(gx, 165, 50, dv.performance.value, dv.performance.rating, 11, 32, true);
+      font('bold', 9, [170, 185, 190]);
+      text(dv.device.toUpperCase(), gx, 240, { align: 'center' });
+    });
+    font('bold', 8, [120, 135, 140]);
+    text('PERFORMANCE SCORE', W - 152, 268, { align: 'center' });
+  } else {
+    gauge(W - 150, 165, 78, m.performance.value, vRating, 14, 46, true);
+    font('bold', 9, [170, 185, 190]);
+    text('PERFORMANCE SCORE', W - 150, 268, { align: 'center' });
+  }
 
   // small score cards
   y = 360;
@@ -179,8 +200,13 @@ export async function generatePdfReport({ report, compare = null }) {
     gauge(x + 36, y + 39, 20, s.value, s.rating, 5, 13, false);
     font('bold', 11, C.ink);
     text(s.label, x + 68, y + 34);
-    font('normal', 8.5, RATE[s.rating]);
-    text(s.rating === 'good' ? 'Good' : s.rating === 'needs-improvement' ? 'Needs work' : s.rating === 'poor' ? 'Poor' : 'Not measured', x + 68, y + 48);
+    if (both && s.byDevice) {
+      font('normal', 8, C.muted);
+      text(s.byDevice.map((d) => `${d.device} ${d.value ?? '—'}`).join('  ·  '), x + 68, y + 48);
+    } else {
+      font('normal', 8.5, RATE[s.rating]);
+      text(s.rating === 'good' ? 'Good' : s.rating === 'needs-improvement' ? 'Needs work' : s.rating === 'poor' ? 'Poor' : 'Not measured', x + 68, y + 48);
+    }
   });
   y += 100;
 
@@ -194,7 +220,7 @@ export async function generatePdfReport({ report, compare = null }) {
   y += 22;
 
   // ======================= AT A GLANCE (metric cards) =======================
-  section('Speed at a glance', 'Lab measurements from this scan. Green = good, orange = needs work, red = poor.');
+  section('Speed at a glance', both ? 'Mobile and desktop lab measurements side by side. Green = good, orange = needs work, red = poor.' : 'Lab measurements from this scan. Green = good, orange = needs work, red = poor.');
   const cols = 2;
   const cardW = (CW - 12) / cols;
   const cardH = 84;
@@ -213,9 +239,21 @@ export async function generatePdfReport({ report, compare = null }) {
     const shortW = doc.getTextWidth(clean(mt.short));
     font('normal', 8, C.muted);
     text(mt.name, x + 16 + shortW + 8, cy0 + 20);
-    font('bold', 22, RATE[mt.rating]);
-    text(mt.value, x + 16, cy0 + 48);
-    pill(mt.ratingText, x + cardW - 12 - pillWidth(mt.ratingText, 8), cy0 + 44, RATE[mt.rating], RATE_BG[mt.rating], 8);
+    if (both && mt.byDevice) {
+      mt.byDevice.forEach((dv, di) => {
+        const vx = x + 16 + di * ((cardW - 28) / 2);
+        font('normal', 7, C.muted);
+        text(dv.device.toUpperCase(), vx, cy0 + 33);
+        font('bold', 15, RATE[dv.rating]);
+        text(dv.value, vx, cy0 + 49);
+        const vw = doc.getTextWidth(clean(dv.value));
+        pill(dv.ratingText, vx + vw + 6, cy0 + 47, RATE[dv.rating], RATE_BG[dv.rating], 7);
+      });
+    } else {
+      font('bold', 22, RATE[mt.rating]);
+      text(mt.value, x + 16, cy0 + 48);
+      pill(mt.ratingText, x + cardW - 12 - pillWidth(mt.ratingText, 8), cy0 + 44, RATE[mt.rating], RATE_BG[mt.rating], 8);
+    }
     font('normal', 8, C.text);
     const ml = lines(mt.meaning, cardW - 28);
     text(ml.slice(0, 2), x + 16, cy0 + 63);
@@ -264,7 +302,7 @@ export async function generatePdfReport({ report, compare = null }) {
       text(tl[0], M + 40, y0 + 18);
       pill(f.priorityText, M + CW - 12 - pillWidth(f.priorityText, 7.5), y0 + 18, [255, 255, 255], PRIO[f.priority] || C.na, 7.5);
       font('normal', 8, C.muted);
-      text(`${f.category}${f.metrics ? `  ·  affects ${f.metrics}` : ''}`, M + 40, y0 + 31);
+      text(`${f.category}${f.metrics ? `  ·  affects ${f.metrics}` : ''}${both ? `  ·  ${f.deviceText}` : ''}`, M + 40, y0 + 31);
       let yy = y0 + 47;
       font('bold', 8.5, C.ink);
       text('Why it matters', M + 40, yy);
@@ -285,36 +323,37 @@ export async function generatePdfReport({ report, compare = null }) {
   }
 
   // ======================= LCP =======================
-  if (m.lcp.phases.length || m.lcp.element) {
-    section('Why the main content takes this long (LCP)', 'Largest Contentful Paint split into its phases. The longest bar is where to look first.');
-    if (m.lcp.element) {
+  const lcps = m.lcps || (m.lcp.phases.length || m.lcp.element ? [{ device: null, ...m.lcp }] : []);
+  for (const lc of lcps) {
+    section(`Why the main content takes this long (LCP${lc.device ? ` – ${lc.device}` : ''})`, 'Largest Contentful Paint split into its phases. The longest bar is where to look first.');
+    if (lc.element) {
       font('normal', 9, C.text);
-      text(lines(`Main element: ${m.lcp.element}${m.lcp.image ? `   ·   Image: ${m.lcp.image}` : ''}`, CW), M, y);
+      text(lines(`Main element: ${lc.element}${lc.image ? `   ·   Image: ${lc.image}` : ''}`, CW), M, y);
       y += 22;
     }
-    if (m.lcp.phases.length) {
-      const total = m.lcp.phases.reduce((s, p) => s + p.ms, 0) || 1;
+    if (lc.phases.length) {
+      const total = lc.phases.reduce((s, p) => s + p.ms, 0) || 1;
       const colors = [[14, 165, 233], [245, 158, 11], [139, 92, 246], [236, 72, 153]];
       ensure(70);
       let x = M;
-      m.lcp.phases.forEach((p, i) => {
+      lc.phases.forEach((p, i) => {
         const w = (CW * p.ms) / total;
         doc.setFillColor(...colors[i % 4]);
         if (w > 0.5) doc.rect(x, y, w, 14, 'F');
         x += w;
       });
       y += 30;
-      m.lcp.phases.forEach((p, i) => {
+      lc.phases.forEach((p, i) => {
         doc.setFillColor(...colors[i % 4]);
         doc.rect(M + (i % 2) * (CW / 2), y - 7, 8, 8, 'F');
         font('normal', 9, C.text);
         text(`${p.label}: ${p.text}${p.percent != null ? ` (${p.percent}%)` : ''}`, M + 14 + (i % 2) * (CW / 2), y);
-        if (i % 2 === 1 || i === m.lcp.phases.length - 1) y += 15;
+        if (i % 2 === 1 || i === lc.phases.length - 1) y += 15;
       });
-      if (m.lcp.biggest) {
+      if (lc.biggest) {
         y += 4;
         font('normal', 8.5, C.muted);
-        const bl = lines(`Biggest phase: ${m.lcp.biggest}`, CW);
+        const bl = lines(`Biggest phase: ${lc.biggest}`, CW);
         ensure(bl.length * 11);
         text(bl, M, y);
         y += bl.length * 11 + 6;
@@ -325,20 +364,20 @@ export async function generatePdfReport({ report, compare = null }) {
   // ======================= DETAILS =======================
   if (m.images.length) {
     section('Images to optimize', `Resize / compress these files. Together they can save about ${Math.round(m.imageSaving / 1024)} KB of download.`);
-    table(['Image', 'Now', 'After', 'Saves', 'What to do'], m.images.map((i) => [i.file, i.current, i.target, i.saving, i.todo]), {
-      columnStyles: { 0: { cellWidth: 120 }, 1: { cellWidth: 48 }, 2: { cellWidth: 48 }, 3: { cellWidth: 70, textColor: C.good, fontStyle: 'bold' } },
+    table([...devHead, 'Image', 'Now', 'After', 'Saves', 'What to do'], m.images.map((i) => [...devCol(i), i.file, i.current, i.target, i.saving, i.todo]), {
+      columnStyles: both ? { 0: { cellWidth: 55 }, 1: { cellWidth: 105 }, 2: { cellWidth: 44 }, 3: { cellWidth: 44 }, 4: { cellWidth: 66, textColor: C.good, fontStyle: 'bold' } } : { 0: { cellWidth: 120 }, 1: { cellWidth: 48 }, 2: { cellWidth: 48 }, 3: { cellWidth: 70, textColor: C.good, fontStyle: 'bold' } },
     });
   }
   if (m.renderBlocking.length) {
     section('Files that block the first paint', 'The browser must download these before showing anything.');
-    table(['Type', 'File', 'Added by', 'Delay', 'Fix'], m.renderBlocking.map((r) => [r.type, r.file, r.owner, r.delay, r.fix]), {
-      columnStyles: { 0: { cellWidth: 34 }, 3: { cellWidth: 50, textColor: C.poor, fontStyle: 'bold' } },
+    table([...devHead, 'Type', 'File', 'Added by', 'Delay', 'Fix'], m.renderBlocking.map((r) => [...devCol(r), r.type, r.file, r.owner, r.delay, r.fix]), {
+      columnStyles: both ? { 1: { cellWidth: 34 }, 4: { cellWidth: 50, textColor: C.poor, fontStyle: 'bold' } } : { 0: { cellWidth: 34 }, 3: { cellWidth: 50, textColor: C.poor, fontStyle: 'bold' } },
     });
   }
   if (m.unusedCss.length || m.unusedJs.length) {
     section('Code that is downloaded but not used', 'Unused CSS and JavaScript on this page – load it only where needed, or remove it.');
-    const rows = [...m.unusedCss.map((r) => ['CSS', r.file, r.owner, r.size, r.unused]), ...m.unusedJs.map((r) => ['JS', r.file, r.owner, r.size, r.unused])];
-    table(['Type', 'File', 'Added by', 'Size', 'Unused'], rows, { columnStyles: { 0: { cellWidth: 34 }, 4: { textColor: C.poor, fontStyle: 'bold' } } });
+    const rows = [...m.unusedCss.map((r) => [...devCol(r), 'CSS', r.file, r.owner, r.size, r.unused]), ...m.unusedJs.map((r) => [...devCol(r), 'JS', r.file, r.owner, r.size, r.unused])];
+    table([...devHead, 'Type', 'File', 'Added by', 'Size', 'Unused'], rows, { columnStyles: both ? { 1: { cellWidth: 34 }, 5: { textColor: C.poor, fontStyle: 'bold' } } : { 0: { cellWidth: 34 }, 4: { textColor: C.poor, fontStyle: 'bold' } } });
   }
   if (m.thirdParties.length) {
     section('Third-party services', 'Scripts from other companies (analytics, chat, maps…). Remove the ones you do not need, delay the rest.');
@@ -349,7 +388,7 @@ export async function generatePdfReport({ report, compare = null }) {
     section('All issues', `${m.allIssues.length} issues, most important first.`);
     table(
       ['#', 'Priority', 'Issue', 'How to fix', 'Saving'],
-      m.allIssues.map((i, n) => [n + 1, { content: i.priorityText, styles: { textColor: PRIO[i.priority] || C.na, fontStyle: 'bold' } }, `${i.title}\n${i.category}`, i.fix, i.saving || '—']),
+      m.allIssues.map((i, n) => [n + 1, { content: i.priorityText, styles: { textColor: PRIO[i.priority] || C.na, fontStyle: 'bold' } }, `${i.title}\n${i.category}${both ? ` · ${i.deviceText}` : ''}`, i.fix, i.saving || '—']),
       { columnStyles: { 0: { cellWidth: 22 }, 1: { cellWidth: 50 }, 2: { cellWidth: 150 }, 4: { cellWidth: 70 } } },
     );
   }

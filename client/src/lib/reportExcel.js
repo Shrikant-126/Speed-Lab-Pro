@@ -1,6 +1,6 @@
 // Excel (.xlsx) version of the report: one sheet per topic, coloured status cells, filters, and
 // a "Status / Owner / Notes" tracking area on the issues sheet so a team can work through fixes.
-import { buildReportModel } from './reportModel.js';
+import { buildReportModel, buildCombinedModel } from './reportModel.js';
 
 const ARGB = { good: 'FF0CAA5A', 'needs-improvement': 'FFE68C00', poor: 'FFE13C32', unavailable: 'FF94A3B8' };
 const FILL = { good: 'FFDCFCE7', 'needs-improvement': 'FFFEF3C7', poor: 'FFFEE2E2', unavailable: 'FFF1F5F9' };
@@ -8,9 +8,11 @@ const PRIO = { critical: 'FFE13C32', high: 'FFEA580C', medium: 'FFE68C00', low: 
 const DARK = 'FF0B1214';
 const BRAND = 'FFA6D414';
 
-export async function generateExcelReport({ report, compare = null }) {
+export async function generateExcelReport({ report, reports, compare = null }) {
   const { default: ExcelJS } = await import('exceljs');
-  const m = buildReportModel(report, compare);
+  const m = reports?.length > 1 ? buildCombinedModel(reports) : buildReportModel(report || reports[0], compare);
+  const both = !!m.combined;
+  const devCols = both ? [{ header: 'Device', key: 'deviceText', width: 16 }] : [];
   const wb = new ExcelJS.Workbook();
   wb.creator = 'SpeedLab Pro';
   wb.created = new Date();
@@ -79,26 +81,38 @@ export async function generateExcelReport({ report, compare = null }) {
   let r = info.length + 3;
   ws.getCell(`A${r}`).value = 'Verdict';
   ws.getCell(`A${r}`).font = { bold: true };
-  ws.getCell(`B${r}`).value = m.verdict.label;
+  ws.getCell(`B${r}`).value = both ? m.devices.map((dv) => `${dv.device}: ${dv.verdict.label}`).join(' · ') : m.verdict.label;
   rate(ws.getCell(`B${r}`), m.performance.rating);
   ws.mergeCells(`C${r}:E${r}`);
   ws.getCell(`C${r}`).value = m.verdict.text;
   ws.getCell(`C${r}`).alignment = { wrapText: true, vertical: 'top' };
   ws.getRow(r).height = 48;
   r += 2;
+  const scoreRows = both ? m.devices.map((dv, di) => ({ label: dv.device, get: (s) => s.byDevice[di] })) : [{ label: null, get: (s) => s }];
+  const off = both ? 1 : 0;
+  if (both) ws.getColumn(6).width = 18;
   m.scores.forEach((s, i) => {
-    const c1 = ws.getCell(r, i + 1);
+    const c1 = ws.getCell(r, i + 1 + off);
     c1.value = s.label;
     c1.font = { bold: true, color: { argb: 'FF64748B' } };
     c1.alignment = { horizontal: 'center' };
-    const c2 = ws.getCell(r + 1, i + 1);
-    c2.value = s.value ?? '—';
-    rate(c2, s.rating);
-    c2.font = { ...c2.font, size: 22 };
-    c2.alignment = { horizontal: 'center', vertical: 'middle' };
   });
-  ws.getRow(r + 1).height = 36;
-  r += 3;
+  scoreRows.forEach((row, ri) => {
+    if (row.label) {
+      ws.getCell(r + 1 + ri, 1).value = row.label;
+      ws.getCell(r + 1 + ri, 1).font = { bold: true };
+    }
+    m.scores.forEach((s, i) => {
+      const v = row.get(s);
+      const c2 = ws.getCell(r + 1 + ri, i + 1 + off);
+      c2.value = v.value ?? '—';
+      rate(c2, v.rating);
+      c2.font = { ...c2.font, size: 22 };
+      c2.alignment = { horizontal: 'center', vertical: 'middle' };
+    });
+    ws.getRow(r + 1 + ri).height = 36;
+  });
+  r += 2 + scoreRows.length;
   ws.getCell(`A${r}`).value = 'Issues found';
   ws.getCell(`A${r}`).font = { bold: true };
   m.issueCounts.forEach((c, i) => {
@@ -120,7 +134,29 @@ export async function generateExcelReport({ report, compare = null }) {
   }
 
   // ---- Metrics
-  sheetTable(
+  if (both) {
+    sheetTable(
+      'Speed metrics',
+      [
+        { header: 'Metric', key: 'metric', width: 30 },
+        ...m.devices.flatMap((dv, di) => [
+          { header: `${dv.device} result`, key: `v${di}`, width: 14 },
+          { header: `${dv.device} status`, key: `s${di}`, width: 14 },
+        ]),
+        { header: 'What it means', key: 'meaning', width: 55 },
+        { header: 'Target', key: 'target', width: 20 },
+      ],
+      m.metrics.map((mt) => ({ ...mt, metric: `${mt.short} – ${mt.name}`, ...Object.fromEntries(mt.byDevice.flatMap((dv, di) => [[`v${di}`, dv.value], [`s${di}`, dv.ratingText], [`r${di}`, dv.rating]])) })),
+      {
+        title: 'Speed metrics – Mobile vs Desktop',
+        subtitle: 'Green = good, orange = needs work, red = poor.',
+        color: (cell, key, row) => {
+          const mm = /^[vs](\d)$/.exec(key);
+          if (mm) rate(cell, row[`r${mm[1]}`]);
+        },
+      },
+    );
+  } else sheetTable(
     'Speed metrics',
     [
       { header: 'Metric', key: 'metric', width: 30 },
@@ -147,6 +183,7 @@ export async function generateExcelReport({ report, compare = null }) {
       { header: '#', key: 'n', width: 5 },
       { header: 'Priority', key: 'priorityText', width: 11 },
       { header: 'Area', key: 'category', width: 18 },
+      ...devCols,
       { header: 'Issue', key: 'title', width: 42 },
       { header: 'Why it matters', key: 'why', width: 48 },
       { header: 'How to fix', key: 'fix', width: 55 },
@@ -173,13 +210,14 @@ export async function generateExcelReport({ report, compare = null }) {
     },
   );
   for (let i = 0; i < m.allIssues.length; i += 1) {
-    fixWs.getCell(4 + i, 9).dataValidation = { type: 'list', allowBlank: true, formulae: ['"Open,In progress,Done,Won\'t fix"'] };
+    fixWs.getCell(4 + i, both ? 10 : 9).dataValidation = { type: 'list', allowBlank: true, formulae: ['"Open,In progress,Done,Won\'t fix"'] };
   }
 
   if (m.images.length) {
     sheetTable(
       'Images',
       [
+        ...devCols,
         { header: 'Image', key: 'file', width: 40 },
         { header: 'Now', key: 'current', width: 12 },
         { header: 'After', key: 'target', width: 12 },
@@ -195,6 +233,7 @@ export async function generateExcelReport({ report, compare = null }) {
     sheetTable(
       'CSS & JavaScript',
       [
+        ...devCols,
         { header: 'Problem', key: 'problem', width: 22 },
         { header: 'Type', key: 'type', width: 8 },
         { header: 'File', key: 'file', width: 34 },

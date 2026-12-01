@@ -167,6 +167,7 @@ export function buildReportModel(report, compare = null) {
   const src = report.sources || {};
 
   return {
+    combined: false,
     host,
     url: report.finalUrl,
     date: new Date(report.createdAt).toLocaleString(),
@@ -207,3 +208,91 @@ export function buildReportModel(report, compare = null) {
 }
 
 export const reportFileName = (m, ext) => `speedlab-${m.host}-${m.device.toLowerCase()}-${m.dateShort}.${ext}`;
+
+// ---------------------------------------------------------------------------------------------
+// Mobile + Desktop in one report: same shape as a single model, plus `devices` (per-device
+// scores/metrics/LCP) and a `devices` label on every merged issue / file row.
+
+const PRIO_RANK = { critical: 3, high: 2, medium: 1, low: 0 };
+const RATE_RANK = { poor: 3, 'needs-improvement': 2, good: 1, unavailable: 0 };
+const issueKey = (i) => `${i.category}|${String(i.title).replace(/\s*\([^)]*\)\s*$/, '').toLowerCase()}`;
+
+function mergeRows(models, pick, keyOf, better) {
+  const map = new Map();
+  for (const md of models) {
+    for (const row of pick(md)) {
+      const k = keyOf(row);
+      const cur = map.get(k);
+      if (!cur) map.set(k, { ...row, devices: [md.device] });
+      else {
+        if (!cur.devices.includes(md.device)) cur.devices.push(md.device);
+        if (better && better(row, cur)) Object.assign(cur, { ...row, devices: cur.devices });
+      }
+    }
+  }
+  return [...map.values()].map((r) => ({ ...r, deviceText: r.devices.length > 1 ? 'Mobile + Desktop' : r.devices[0] }));
+}
+
+export function buildCombinedModel(reports) {
+  const models = reports.map((r) => buildReportModel(r)).sort((a, b) => (a.device === 'Mobile' ? -1 : 1) - (b.device === 'Mobile' ? -1 : 1));
+  if (models.length === 1) return models[0];
+  const [first] = models;
+  const worstPerf = models.reduce((w, md) => ((md.performance.value ?? 101) < (w.performance.value ?? 101) ? md : w), first);
+
+  const scores = first.scores.map((s, i) => {
+    const byDevice = models.map((md) => ({ device: md.device, value: md.scores[i].value, rating: md.scores[i].rating }));
+    const worst = byDevice.reduce((w, d) => ((d.value ?? 101) < (w.value ?? 101) ? d : w), byDevice[0]);
+    return { ...s, value: worst.value, rating: worst.rating, byDevice };
+  });
+  const keys = [...new Set(models.flatMap((md) => md.metrics.map((x) => x.key)))];
+  const metrics = keys.map((k) => {
+    const byDevice = models.map((md) => ({ device: md.device, ...(md.metrics.find((x) => x.key === k) || { value: '—', rating: 'unavailable', ratingText: 'Not measured' }) }));
+    const base = byDevice.find((d) => d.short) || byDevice[0];
+    const worst = byDevice.reduce((w, d) => (RATE_RANK[d.rating] > RATE_RANK[w.rating] ? d : w), byDevice[0]);
+    return { ...base, rating: worst.rating, ratingText: worst.ratingText, value: worst.value, byDevice };
+  });
+
+  // What is good: one line per metric/score, with each device's value.
+  const wins = [];
+  const vals = (list) => list.map((d) => `${d.device} ${d.value ?? '—'}`).join(' · ');
+  for (const mt of metrics) {
+    const good = mt.byDevice.filter((d) => d.rating === 'good');
+    if (!good.length) continue;
+    wins.push(`${WIN[mt.key] || mt.name} – ${good.length === mt.byDevice.length ? `${mt.short}: ${vals(mt.byDevice)}` : `${good[0].device} only (${mt.short} ${good[0].value})`}`);
+  }
+  for (const s of scores.slice(1)) {
+    const good = s.byDevice.filter((d) => d.rating === 'good');
+    if (!good.length) continue;
+    wins.push(`${s.label} score – ${good.length === s.byDevice.length ? vals(s.byDevice) : `${good[0].device} only (${good[0].value})`}`);
+  }
+
+  const allIssues = mergeRows(models, (md) => md.allIssues, issueKey, (a, b) => PRIO_RANK[a.priority] > PRIO_RANK[b.priority])
+    .sort((a, b) => PRIO_RANK[b.priority] - PRIO_RANK[a.priority] || b.devices.length - a.devices.length);
+  const images = mergeRows(models, (md) => md.images, (r) => r.url, (a, b) => a.savingBytes > b.savingBytes).sort((a, b) => b.savingBytes - a.savingBytes);
+  const fileKey = (r) => `${r.type || ''}|${r.url}`;
+
+  return {
+    ...first,
+    combined: true,
+    device: 'Mobile + Desktop',
+    date: models.map((md) => `${md.device}: ${md.date}`).join('   ·   '),
+    dateShort: models.map((md) => md.dateShort).sort().pop(),
+    performance: scores[0],
+    verdict: worstPerf.verdict,
+    devices: models.map((md) => ({ device: md.device, performance: md.performance, verdict: md.verdict, lcp: md.lcp, date: md.date })),
+    scores,
+    metrics,
+    wins,
+    allIssues,
+    topFixes: allIssues.slice(0, 6),
+    issueCounts: ['critical', 'high', 'medium', 'low'].map((p) => ({ priority: p, text: PRIORITY_TEXT[p], count: allIssues.filter((i) => i.priority === p).length })),
+    images,
+    imageSaving: images.reduce((s, i) => s + i.savingBytes, 0),
+    unusedCss: mergeRows(models, (md) => md.unusedCss, fileKey),
+    unusedJs: mergeRows(models, (md) => md.unusedJs, fileKey),
+    renderBlocking: mergeRows(models, (md) => md.renderBlocking, fileKey),
+    thirdParties: mergeRows(models, (md) => md.thirdParties, (r) => r.name),
+    lcps: models.filter((md) => md.lcp.phases.length || md.lcp.element).map((md) => ({ device: md.device, ...md.lcp })),
+    compare: null,
+  };
+}
