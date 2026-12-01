@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
+import Documentation from '../components/Documentation.jsx';
 import { Settings as SettingsIcon, Sun, Moon, Monitor, RefreshCw, CheckCircle2, XCircle, MinusCircle, LogOut, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { getSupabase } from '../lib/supabase.js';
 import SignInForm from '../components/SignInForm.jsx';
-import { Card, CardHeader, PageHeader, Button, Notice, ErrorState, Select, cx, Skeleton, KeyValue } from '../components/ui.jsx';
+import { Card, CardHeader, PageHeader, Button, Notice, ErrorState, Select, cx, Skeleton, KeyValue, Tabs } from '../components/ui.jsx';
 
 function Status({ ok, label, detail }) {
   const Icon = ok === true ? CheckCircle2 : ok === false ? XCircle : MinusCircle;
@@ -52,10 +55,19 @@ export default function Settings() {
   const [refreshing, setRefreshing] = useState(false);
   const i = health?.integrations || {};
   const w = health?.worker || {};
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'docs' ? 'docs' : 'general';
+  const setTab = (t) => setParams(t === 'docs' ? { tab: 'docs' } : {}, { replace: true });
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={SettingsIcon} title="Settings" description="Appearance, defaults, account and system status." />
+      <PageHeader
+        icon={tab === 'docs' ? BookOpen : SettingsIcon}
+        title="Settings"
+        description={tab === 'docs' ? 'Project documentation – how SpeedLab Pro works and what every page does.' : 'Appearance, defaults, account and system status.'}
+        actions={<Tabs tabs={[{ key: 'general', label: 'General' }, { key: 'docs', label: 'Documentation' }]} value={tab} onChange={setTab} />}
+      />
+      {tab === 'docs' ? <Documentation /> : (
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="space-y-6">
           <Card>
@@ -137,6 +149,7 @@ export default function Settings() {
           </div>
         </Card>
       </div>
+      )}
     </div>
   );
 }

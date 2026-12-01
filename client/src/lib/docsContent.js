@@ -1,0 +1,324 @@
+// SpeedLab Pro project documentation. One source for the in-app "Documentation" tab
+// (Settings → Documentation) and its PDF download, so both always say the same thing.
+//
+// Block types: { p }, { list: [] }, { table: { head: [], rows: [[]] } }, { example }, { note }, { flow: [] }
+
+export const DOCS_VERSION = '1.0';
+
+export const DOCS = [
+  {
+    id: 'what',
+    title: 'What is SpeedLab Pro?',
+    blocks: [
+      { p: 'SpeedLab Pro is a website performance analyzer and optimization tool. You enter a page URL, it measures how fast the page loads on mobile and desktop, explains in plain language what is slow and why, and gives ready-to-use fixes – image sizes, HTML/CSS/JavaScript code, Shopify Liquid and WordPress snippets.' },
+      { p: 'It is built for agencies, developers and site owners who need more than a score: which image, which script, which plugin causes the problem, how much it costs, and exactly what to change.' },
+      {
+        list: [
+          'Measures Core Web Vitals (LCP, CLS, INP) and lab metrics (FCP, TBT, Speed Index, TTFB).',
+          'Finds the exact cause: oversized images, render-blocking CSS/JS, unused code, slow server, third-party scripts.',
+          'Generates fixes: resized/converted images, preload hints, delayed scripts, a WordPress optimisation plugin.',
+          'Checks SEO and tracking setup (meta tags, sitemap, schema, GTM/GA4, broken links).',
+          'Creates client reports as PDF, Word or Excel – mobile and desktop in one report.',
+        ],
+      },
+      { note: 'SpeedLab Pro does not use AI models (no Hugging Face, no LLM). All results come from Google Lighthouse / PageSpeed Insights, real-user data (Chrome UX Report), direct measurements and SpeedLab’s own rule-based analysis – so every number can be traced back to a measurement.' },
+    ],
+  },
+  {
+    id: 'how',
+    title: 'How it works',
+    blocks: [
+      { p: 'Every scan follows the same pipeline:' },
+      {
+        flow: [
+          ['1. You', 'Enter a URL in Website Analyzer and choose Mobile, Desktop or Both.'],
+          ['2. API (Vercel)', 'Checks you are signed in, validates the URL (blocks private/internal addresses) and creates a scan job.'],
+          ['3. Scan worker', 'Runs Lighthouse via Google PageSpeed Insights, fetches real-user data (CrUX), probes the server (TTFB, headers, robots.txt, sitemap) and measures images with Sharp. The full worker also opens the page in Chromium (Playwright).'],
+          ['4. Analysis engine', 'The shared @speedlab/shared package turns the raw data into one report: metrics, LCP breakdown, images, CSS, JS, network, third parties, SEO and prioritised issues with fixes.'],
+          ['5. Database (Supabase)', 'The report is saved to your account so you can reopen it, compare scans and generate reports later.'],
+          ['6. Dashboard (React)', 'Every page in the sidebar reads the same report and shows one part of it.'],
+        ],
+      },
+      { example: 'Example: you scan https://www.example.com with “Both”. Two jobs run (mobile + desktop), each takes about 30–60 seconds. When they finish, Overview shows the score, and Image Optimizer, CSS Analyzer etc. are filled from the same scan.' },
+    ],
+  },
+  {
+    id: 'stack',
+    title: 'Technology stack – what and why',
+    blocks: [
+      {
+        table: {
+          head: ['Part', 'Technology', 'Why it is used'],
+          rows: [
+            ['Frontend (UI)', 'React 18 + Vite, Tailwind CSS v4, React Router, Recharts, Lucide icons', 'Fast single-page dashboard; Vite builds small files; Tailwind gives the dark/light design; Recharts draws the charts.'],
+            ['API server', 'Node.js 22 + Express (helmet, rate limiting, multer)', 'Receives scan requests, checks login and limits, serves saved scans/reports, converts images.'],
+            ['Analysis engine', '@speedlab/shared (plain JavaScript package)', 'Same code is used by the API, the worker and the browser, so numbers are identical everywhere.'],
+            ['Scan worker', 'Node.js + Playwright/Chromium (Docker image) – or “inline” inside the API on Vercel', 'Runs the actual measurements. Chromium needs a real server, so the full worker runs in Docker.'],
+            ['Performance data', 'Google PageSpeed Insights API (Lighthouse) + Chrome UX Report (CrUX) API', 'Lighthouse gives lab metrics and audits; CrUX gives real Chrome users’ data (what Google uses for ranking).'],
+            ['Database', 'Supabase (PostgreSQL)', 'Stores scans, projects, reports and saved recommendations per user.'],
+            ['Login & auth emails', 'Supabase Auth', 'Email + password, magic link, password reset and optional Google/GitHub login – without building our own auth system. Supabase also sends the auth emails.'],
+            ['Hosting', 'Vercel', 'Hosts the dashboard and the API; every push to GitHub “main” deploys automatically in about 1–2 minutes.'],
+            ['Code hosting', 'GitHub', 'Source code, history, and the trigger for Vercel deployments.'],
+            ['Image measurement', 'Sharp (server)', 'Re-encodes images to measure real WebP/AVIF/compressed sizes – savings are measured, not guessed.'],
+            ['In-browser tools', 'jSquash (Squoosh WASM codecs), ffmpeg.wasm', 'Convert images and compress videos inside your browser – files are not uploaded.'],
+            ['Reports', 'jsPDF, docx, ExcelJS', 'Generate PDF, Word and Excel reports in the browser.'],
+          ],
+        },
+      },
+      { p: 'Why Supabase for email: login, magic links and password resets need emails. Supabase Auth sends them automatically. The free built-in mailer is limited to about 2 emails per hour for the whole project; for more, connect your own SMTP service (e.g. Brevo, Resend) in Supabase → Authentication → Emails, then raise the limit in Authentication → Rate Limits.' },
+      { p: 'Why Docker: Playwright needs a full Chromium browser (~300 MB). Vercel functions cannot run it, so the full worker is packaged with Docker (worker/Dockerfile, based on Microsoft’s Playwright image) and deployed to Railway, Render, Fly.io or any VM.' },
+    ],
+  },
+  {
+    id: 'modes',
+    title: 'Lite mode (Vercel) vs Full mode (worker)',
+    blocks: [
+      {
+        table: {
+          head: ['Feature', 'Lite – Vercel only', 'Full – with Docker worker'],
+          rows: [
+            ['Lighthouse scores & metrics', 'Yes (PageSpeed Insights)', 'Yes (PageSpeed Insights or local Lighthouse)'],
+            ['Real-user data (CrUX)', 'Yes', 'Yes'],
+            ['Server probe, robots.txt, sitemap', 'Yes', 'Yes'],
+            ['Image size measurement (Sharp)', 'Yes', 'Yes'],
+            ['Rendered image sizes, above/below the fold', 'Only what Lighthouse reports', 'Yes – measured in Chromium'],
+            ['Exact CSS/JS coverage, event listeners, DOM mutations', 'No', 'Yes'],
+            ['Video analysis (autoplay, posters, preload)', 'Limited', 'Yes'],
+          ],
+        },
+      },
+      { p: 'Settings → System status shows which engines are active. On Vercel, “Playwright + Chrome DevTools Protocol” is shown as unavailable – that is expected in Lite mode, not an error. To enable it, deploy the worker and set WORKER_URL and WORKER_SECRET in Vercel.' },
+    ],
+  },
+  {
+    id: 'pages',
+    title: 'Pages and tabs',
+    blocks: [{ p: 'Every page in the left menu explained. All pages (except Website Analyzer, History, Reports and Settings) show the scan that is currently selected at the top – switch Mobile/Desktop with the toggle in the header.' }],
+    children: [
+      {
+        id: 'p-overview', title: 'Overview', path: '/',
+        blocks: [
+          { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
+          { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
+          { example: 'Example: score 65, LCP 2.93 s (orange), TBT 1.10 s (red) → the page shows content reasonably fast but JavaScript freezes it; start with the JavaScript Analyzer.' },
+        ],
+      },
+      {
+        id: 'p-analyzer', title: 'Website Analyzer', path: '/analyzer',
+        blocks: [
+          { p: 'Start a scan: enter the URL, choose Mobile, Desktop or Both, then Analyze now. Progress for each device is shown live; results appear below with a Mobile vs Desktop comparison.' },
+          { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
+          { example: 'Example: https://www.winyahbayclub.com + Both → two results cards (mobile and desktop) with scores and metrics.' },
+        ],
+      },
+      {
+        id: 'p-cwv', title: 'Core Web Vitals', path: '/core-web-vitals',
+        blocks: [
+          { p: 'Lab values (one simulated Lighthouse load) next to field values (75th percentile of real Chrome users, last 28 days). Google uses field data for ranking.' },
+          { p: '“Why is each metric slow?” has a tab per metric – CLS, LCP, INP/TBT, FCP, TTFB – listing the exact elements or files Lighthouse blamed, cut out of the page screenshot, with the cause and the fix.' },
+          { example: 'Example: CLS tab shows a banner image outlined in red with “Image without width/height – add width and height attributes”.' },
+        ],
+      },
+      {
+        id: 'p-lcp', title: 'LCP Analysis', path: '/lcp',
+        blocks: [
+          { p: 'Splits Largest Contentful Paint into its four parts: Time to first byte, Resource load delay, Resource load time and Element render delay. The largest part tells you what to fix.' },
+          { p: 'Also shows the LCP element (image or text) highlighted on the screenshot and checks fetchpriority, lazy-loading and preload.' },
+          { example: 'Example: “Resource load delay 900 ms” → the browser finds the hero image late; add fetchpriority="high" or preload it.' },
+        ],
+      },
+      {
+        id: 'p-images', title: 'Image Optimizer', path: '/images',
+        blocks: [
+          { p: 'Tab “Scan results”:' },
+          {
+            list: [
+              'What to do – image by image: for each image whether to optimize it, the target size (e.g. resize 1361×768 → 1017×574 px), the target file size and KB saved. Tick images and press “Download” to get them resized and converted (WebP) as a ZIP.',
+              'Which images to preload: which single image to preload / give fetchpriority, which to load eagerly or lazily – with HTML and platform code.',
+              'Images table: every image with format, size, intrinsic → rendered size, issues and priority. Click a row for details and code.',
+            ],
+          },
+          { p: 'Tab “Convert & optimize”: convert any JPG/PNG/WebP/GIF to WebP, AVIF or compressed JPEG/PNG inside your browser, with responsive widths and ready <picture> markup.' },
+          { example: 'Example: georgetown-img2.webp 166 KB → resize to 1017 px + quality 75 → ≈30 KB, saves 136 KB (82%).' },
+        ],
+      },
+      {
+        id: 'p-video', title: 'Video Optimizer', path: '/videos',
+        blocks: [
+          { p: 'Tab “Scan results”: HTML and background videos, autoplay, posters, preload settings, mobile downloads and YouTube/Vimeo embeds (with click-to-play facade code).' },
+          { p: 'Tab “Compress video”: compress a video in your browser (ffmpeg.wasm) – nothing is uploaded.' },
+          { example: 'Example: a 12 MB autoplay hero video → add a poster, preload="none" on mobile, compress to ~3 MB.' },
+        ],
+      },
+      {
+        id: 'p-css', title: 'CSS Analyzer', path: '/css',
+        blocks: [
+          { p: 'Stat cards (click to jump to the section), “Unused CSS – which files” grouped by 1st/3rd party with who added each file (plugin, theme, cache plugin), “Render-blocking resources” with the delay in ms and the fix, Preload & priority hints, all stylesheets and web fonts.' },
+          { example: 'Example: fkcuh.css – Combined by cache plugin – 40.8 KB unused (91%) → enable “Remove unused CSS” in the cache plugin.' },
+        ],
+      },
+      {
+        id: 'p-js', title: 'JavaScript Analyzer', path: '/javascript',
+        blocks: [
+          { p: 'Scripts, JS size, unused JS, execution time and DOM size; unused JavaScript by file and owner; render-blocking scripts; main-thread work breakdown; long tasks; event listeners (full worker only).' },
+          { example: 'Example: Google Maps JS 393 KB, 56% unused → load the map only when the visitor clicks it.' },
+        ],
+      },
+      {
+        id: 'p-network', title: 'Network Analysis', path: '/network',
+        blocks: [
+          { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall.' },
+          { example: 'Example: 2 redirects (http → https → www) add 400 ms → link directly to the final URL.' },
+        ],
+      },
+      {
+        id: 'p-third', title: 'Third-Party Scripts', path: '/third-party',
+        blocks: [
+          { p: 'Every external service (analytics, tag managers, pixels, chat, reviews, maps) with its download size and CPU time, and a safe loading strategy (delay until interaction, facade, remove).' },
+          { example: 'Example: Tawk.to chat 300 KB, 450 ms CPU → delay until first interaction (Code Generator → Delay / lazy scripts).' },
+        ],
+      },
+      {
+        id: 'p-seo', title: 'SEO & Analytics', path: '/seo',
+        blocks: [
+          { p: 'SEO and tracking checks for the page. Failed and warning checks come first; click a check for the explanation, the fix and code. Results can be exported to Excel with Progress/Owner columns and imported back to track the team’s work.' },
+          {
+            table: {
+              head: ['Inner tab', 'What it checks', 'Example finding'],
+              rows: [
+                ['All checks', 'Every check below in one list, worst first.', '24 checks: 2 failed, 5 warnings.'],
+                ['On-page', 'Title tag, meta description, H1, heading hierarchy, image alt text, descriptive link text, indexable text.', 'Heading hierarchy: h1 → h3 skipped (“Waterfront Rentals”).'],
+                ['Indexing & crawl', 'Page indexable (noindex), canonical, language, hreflang, HTTPS & mixed content, mobile viewport, charset & favicon, robots.txt, XML sitemap.', 'Canonical points to http:// instead of https://.'],
+                ['Social', 'Open Graph tags (Facebook, LinkedIn, WhatsApp previews) and Twitter/X card.', 'og:image missing – shared links show no picture.'],
+                ['Structured data', 'JSON-LD / schema.org blocks found on the page and their types.', 'Organization + WebSite found; no LocalBusiness schema.'],
+                ['Analytics & GTM', 'Google Tag Manager, GA4, Consent Mode v2, duplicate GTM snippets, dataLayer usage, other tracking tags.', 'Two GTM containers (GTM-TW78WGJV, GTM-MLRSRZ3) – check for double tracking.'],
+                ['Broken links', 'Crawls up to 200 links on the page and reports 404/5xx; gives 301 redirect code for your platform.', '/old-offers returns 404 → redirect to /offers.'],
+                ['Lighthouse SEO', 'Google Lighthouse’s own SEO audits.', 'Links are not crawlable (4 anchors without href).'],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        id: 'p-suggestions', title: 'Optimization Suggestions', path: '/suggestions',
+        blocks: [
+          {
+            table: {
+              head: ['Inner tab', 'What it shows'],
+              rows: [
+                ['PageSpeed view', 'Insights and Diagnostics exactly like PageSpeed Insights (red/orange/grey, “Est savings”). Click a row to see the affected files, images and elements (with screenshots), a plain “How to fix” and a link to the detailed page. Filter by FCP / LCP / TBT / CLS.'],
+                ['Detailed issues', 'SpeedLab’s own issue list with priority, root cause, impact, savings and copy-ready code for your platform. Filter by priority, category, metric; sort by time or byte savings.'],
+                ['Saved', 'Recommendations you saved, with a status (open / in progress / done / dismissed) – a simple fix to-do list.'],
+              ],
+            },
+          },
+          { example: 'Example: PageSpeed view → “Render-blocking requests – Est savings of 1,110 ms” → expand → 2 CSS files listed → How to fix → “See render-blocking files”.' },
+        ],
+      },
+      {
+        id: 'p-codegen', title: 'Code Generator', path: '/code-generator',
+        blocks: [
+          {
+            table: {
+              head: ['Inner tab', 'What it does'],
+              rows: [
+                ['From scan', 'Fix code for every issue in the scan, for your platform (HTML, Shopify Liquid, WordPress).'],
+                ['Platform optimizer', 'Theme-specific placement for Shopify (Dawn, Prestige…) or WordPress (Elementor, Divi… + cache plugin), or JavaScript framework fixes (React, Next.js…).'],
+                ['Hosting & plugins', 'Detects your hosting from the server response headers and recommends the matching cache/CDN settings and plugins.'],
+                ['Delay / lazy scripts', 'Enter GTM/GA4/Pixel/chat/maps IDs and when each should load; get one <script> block per script plus HTML, JavaScript (.js file), WordPress or Shopify code.'],
+                ['WordPress plugin', 'Builds a small WordPress plugin (ZIP) with the chosen optimisations (LCP priority, lazy loading, delayed scripts…). Hidden for Shopify sites.'],
+                ['Upload project', 'Upload a .zip, files or a whole folder (HTML, Liquid, PHP, CSS, JS, images). SpeedLab proposes changes (minified CSS/JS, optimised images, markup fixes); you approve them and download the optimised project. Uploaded code is never executed.'],
+              ],
+            },
+          },
+          { note: 'Only the tabs and code for the scanned site’s platform are shown: a Shopify store gets Shopify code, a WordPress site gets WordPress code. Unknown platforms show all tabs.' },
+        ],
+      },
+      {
+        id: 'p-history', title: 'Scan History', path: '/history',
+        blocks: [
+          { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
+          { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
+        ],
+      },
+      {
+        id: 'p-reports', title: 'Reports', path: '/reports',
+        blocks: [
+          { p: 'Download a client-ready report as PDF, Word (.docx) or Excel (.xlsx). Choose “Mobile + Desktop” to put both devices in one report, or “Only this scan” for a single device (with optional before/after comparison).' },
+          { list: ['PDF: cover with score gauges and verdict, metric cards, what is good, what to fix first, details.', 'Word: the same content, editable.', 'Excel: Summary, Speed metrics, Fix list (with Status/Owner/Notes), Images, CSS & JavaScript, Third parties, Glossary.'] },
+        ],
+      },
+      {
+        id: 'p-settings', title: 'Settings', path: '/settings',
+        blocks: [
+          { p: 'Tab “General”: appearance (light/dark/system), default device for scans, account (sign in/out), system status (which engines are available) and clearing local data.' },
+          { p: 'Tab “Documentation”: this document, with a PDF download.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'metrics',
+    title: 'Metrics explained',
+    blocks: [
+      {
+        table: {
+          head: ['Metric', 'Meaning', 'Good'],
+          rows: [
+            ['LCP – Largest Contentful Paint', 'How fast the main content (biggest image or text) appears.', 'under 2.5 s'],
+            ['FCP – First Contentful Paint', 'How fast the first thing appears on screen.', 'under 1.8 s'],
+            ['CLS – Cumulative Layout Shift', 'How much the page jumps around while loading.', 'under 0.1'],
+            ['INP – Interaction to Next Paint', 'How fast the page reacts to taps and clicks (real users only).', 'under 200 ms'],
+            ['TBT – Total Blocking Time', 'How long JavaScript freezes the page (lab substitute for INP).', 'under 200 ms'],
+            ['Speed Index', 'How quickly the page looks complete while loading.', 'under 3.4 s'],
+            ['TTFB – Time to First Byte', 'How fast the server starts sending the page.', 'under 800 ms'],
+          ],
+        },
+      },
+    ],
+  },
+  {
+    id: 'config',
+    title: 'Configuration, limits and accounts',
+    blocks: [
+      {
+        table: {
+          head: ['Setting', 'Where', 'Purpose'],
+          rows: [
+            ['PAGESPEED_API_KEY', 'Vercel → Settings → Environment Variables (and .env locally)', 'Google PageSpeed Insights / CrUX quota. Without it scans hit the small anonymous quota (HTTP 429).'],
+            ['SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY', 'Vercel (server) / worker', 'Database access for the API and worker.'],
+            ['VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY', 'Vercel (build)', 'Login in the browser.'],
+            ['WORKER_URL, WORKER_SECRET', 'Vercel + worker', 'Connect the full Docker worker (enables Playwright).'],
+            ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
+            ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
+            ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads and broken-link checks per hour.'],
+          ],
+        },
+      },
+      { list: ['Secrets go in Vercel environment variables or a local .env file – never in .env.example or the code (they would be published on GitHub).', 'Password reset: Sign in → “Forgot password?” → email link → /reset-password.', 'Social login buttons (Google, GitHub, Microsoft) appear automatically once the provider is enabled in Supabase → Authentication → Sign In / Providers.'] },
+    ],
+  },
+  {
+    id: 'faq',
+    title: 'FAQ',
+    blocks: [
+      {
+        table: {
+          head: ['Question', 'Answer'],
+          rows: [
+            ['Why is my score different from PageSpeed Insights?', 'Lab tests vary between runs (network, server load). Scan 2–3 times and compare trends, not single numbers.'],
+            ['Why does a page say “Position unknown” or “Browser inspection unavailable”?', 'The site runs in Lite mode on Vercel; that data needs the full Docker worker.'],
+            ['Why did I not receive the sign-in / reset email?', 'Supabase’s free mailer sends ~2 emails per hour. Use password sign-in, or connect your own SMTP in Supabase.'],
+            ['How do I deploy changes?', 'Push to GitHub “main” – Vercel deploys automatically in 1–2 minutes. Hard-refresh the browser (Ctrl+Shift+R) to see them.'],
+            ['Does it use AI?', 'No. Results are measured (Lighthouse, CrUX, Sharp) and analysed with fixed rules, so they are repeatable and explainable.'],
+          ],
+        },
+      },
+    ],
+  },
+];
+
+/** Flat list of sections (pages are children of “Pages and tabs”) for the table of contents. */
+export function docsOutline() {
+  return DOCS.flatMap((s) => [{ id: s.id, title: s.title, level: 1 }, ...(s.children || []).map((c) => ({ id: c.id, title: c.title, level: 2 }))]);
+}
