@@ -7,6 +7,7 @@ import { Card, CardHeader, Button, ProgressBar, ErrorState, Notice, Badge, IconC
 import ScoreGauge from '../components/ScoreGauge.jsx';
 import ScanMeter from '../components/ScanMeter.jsx';
 import SignInModal from '../components/SignInModal.jsx';
+import GlobeHero from '../components/GlobeHero.jsx';
 import { formatMetric } from '@speedlab/shared/format';
 import { rateMetric } from '@speedlab/shared/thresholds';
 
@@ -292,7 +293,10 @@ export default function Analyzer() {
       <section className="hero-surface animate-fade-up px-5 py-8 sm:px-10 sm:py-12">
         <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="relative max-w-3xl">
+        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[40%] max-w-[480px] lg:block [mask-image:linear-gradient(to_left,black_75%,transparent)]">
+          <GlobeHero />
+        </div>
+        <div className="relative max-w-3xl lg:max-w-[58%]">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur">
             <Sparkles size={13} /> Lighthouse · CrUX field data · Playwright · Sharp
           </span>
@@ -303,7 +307,7 @@ export default function Analyzer() {
             Get real Core Web Vitals, an exact LCP breakdown, and prioritised fixes with ready-to-paste HTML, CSS, JavaScript, Shopify Liquid and WordPress code.
           </p>
         </div>
-        <form ref={formRef} onSubmit={submit} className="relative mt-7 max-w-4xl space-y-3">
+        <form ref={formRef} onSubmit={submit} className="relative mt-7 max-w-4xl space-y-3 lg:max-w-[60%]">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex rounded-xl border border-white/20 bg-white/10 p-1 backdrop-blur" role="radiogroup" aria-label="Device">
               {[
