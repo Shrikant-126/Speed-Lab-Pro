@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FileText, Download, Trash2, FileDown } from 'lucide-react';
+import { FileText, Download, Trash2, FileDown, FileType2, Sheet } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
-import { api } from '../lib/api.js';
-import { generatePdfReport } from '../lib/pdf.js';
+import { api, downloadBlob } from '../lib/api.js';
+
+// Each format is generated in the browser from the saved scan (libraries load on demand).
+const FORMATS = [
+  { key: 'pdf', label: 'PDF', icon: FileDown, hint: 'Best for sharing and printing' },
+  { key: 'docx', label: 'Word', icon: FileType2, hint: 'Editable document (.docx)' },
+  { key: 'xlsx', label: 'Excel', icon: Sheet, hint: 'Sheets + fix tracker (.xlsx)' },
+];
 import { Card, CardHeader, PageHeader, Button, Select, ErrorState, EmptyState, Skeleton, Notice } from '../components/ui.jsx';
 import { shortUrl } from '@speedlab/shared/format';
 
@@ -35,14 +41,13 @@ export default function Reports() {
     load();
   }, [load]);
 
-  const build = async (sid, cid, t, record) => {
+  const build = async (sid, cid, t, record, format = 'pdf') => {
     const full = await api(`/scans/${sid}`);
     let compare = null;
     if (cid) {
       const res = await api(`/scans/compare?a=${cid}&b=${sid}`);
       compare = res;
     }
-    const doc = await generatePdfReport({ report: full, compare });
     const host = (() => {
       try {
         return new URL(full.finalUrl).host;
@@ -50,16 +55,26 @@ export default function Reports() {
         return 'site';
       }
     })();
-    doc.save(`speedlab-${host}-${full.strategy}-${new Date(full.createdAt).toISOString().slice(0, 10)}.pdf`);
+    const name = `speedlab-${host}-${full.strategy}-${new Date(full.createdAt).toISOString().slice(0, 10)}`;
+    if (format === 'docx') {
+      const { generateDocxReport } = await import('../lib/reportDocx.js');
+      downloadBlob(await generateDocxReport({ report: full, compare }), `${name}.docx`);
+    } else if (format === 'xlsx') {
+      const { generateExcelReport } = await import('../lib/reportExcel.js');
+      downloadBlob(await generateExcelReport({ report: full, compare }), `${name}.xlsx`);
+    } else {
+      const { generatePdfReport } = await import('../lib/pdf.js');
+      (await generatePdfReport({ report: full, compare })).save(`${name}.pdf`);
+    }
     if (record) await api('/reports', { method: 'POST', body: { scanId: sid, compareScanId: cid || null, title: t || `Performance report – ${host}` } });
   };
 
-  const generate = async () => {
+  const generate = async (format) => {
     if (!scanId) return;
-    setBusy('new');
+    setBusy(`new-${format}`);
     setError(null);
     try {
-      await build(scanId, compareId, title, true);
+      await build(scanId, compareId, title, true, format);
       await load();
     } catch (e) {
       setError(e.message);
@@ -72,10 +87,10 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={FileText} title="Reports" description="Generate professional PDF reports with scores, Core Web Vitals, LCP breakdown, issues by category, prioritised recommendations and optional before/after comparison." />
+      <PageHeader icon={FileText} title="Reports" description="Easy-to-read reports for clients and teams: verdict, what each metric means, what is good, what to fix first, images, CSS/JS and an optional before/after comparison – as PDF, Word or Excel." />
       {error && <ErrorState message={error} onRetry={load} />}
       <Card>
-        <CardHeader title="Generate PDF report" icon={FileDown} />
+        <CardHeader title="Generate report" subtitle="Choose a scan, then download it in the format you need" icon={FileDown} />
         <div className="space-y-4 p-5">
           {scans === null ? (
             <Skeleton className="h-32" />
@@ -98,9 +113,28 @@ export default function Reports() {
                 <input className="input" maxLength={200} placeholder="Performance report – example.com" value={title} onChange={(e) => setTitle(e.target.value)} />
               </div>
               {compareId && <Notice>The comparison section shows measured results of both scans; estimated savings are labelled separately.</Notice>}
-              <Button icon={Download} loading={busy === 'new'} onClick={generate} disabled={!scanId}>
-                Generate & download PDF
-              </Button>
+              <div>
+                <span className="label">Download as</span>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {FORMATS.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => generate(f.key)}
+                      disabled={!scanId || !!busy}
+                      className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-left transition hover:border-brand-400 hover:bg-brand-400/5 disabled:opacity-50 dark:border-white/10"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-400 text-[#04090a]">
+                        {busy === `new-${f.key}` ? <Download size={18} className="animate-bounce" /> : <f.icon size={18} />}
+                      </span>
+                      <span>
+                        <span className="block font-semibold text-slate-900 dark:text-white">{busy === `new-${f.key}` ? 'Preparing…' : `Download ${f.label}`}</span>
+                        <span className="block text-xs text-slate-500 dark:text-slate-400">{f.hint}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
         </div>
@@ -129,25 +163,30 @@ export default function Reports() {
                     <td className="whitespace-nowrap text-slate-500">{new Date(r.created_at).toLocaleString()}</td>
                     <td>{r.compare_scan_id ? 'Yes' : '—'}</td>
                     <td className="whitespace-nowrap text-right">
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        icon={Download}
-                        loading={busy === r.id}
-                        onClick={async () => {
-                          setBusy(r.id);
-                          setError(null);
-                          try {
-                            await build(r.scan_id, r.compare_scan_id, r.title, false);
-                          } catch (e) {
-                            setError(e.status === 404 ? 'The scan for this report was deleted.' : e.message);
-                          } finally {
-                            setBusy(null);
-                          }
-                        }}
-                      >
-                        PDF
-                      </Button>{' '}
+                      {FORMATS.map((f) => (
+                        <Button
+                          key={f.key}
+                          size="sm"
+                          variant="secondary"
+                          icon={f.icon}
+                          className="mr-1.5"
+                          loading={busy === `${r.id}-${f.key}`}
+                          disabled={!!busy}
+                          onClick={async () => {
+                            setBusy(`${r.id}-${f.key}`);
+                            setError(null);
+                            try {
+                              await build(r.scan_id, r.compare_scan_id, r.title, false, f.key);
+                            } catch (e) {
+                              setError(e.status === 404 ? 'The scan for this report was deleted.' : e.message);
+                            } finally {
+                              setBusy(null);
+                            }
+                          }}
+                        >
+                          {f.label}
+                        </Button>
+                      ))}
                       <Button
                         size="sm"
                         variant="danger-outline"
