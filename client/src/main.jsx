@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AppProvider } from './context/AppContext.jsx';
 import './index.css';
+import { setupPwa } from './lib/pwa.js';
+
+setupPwa();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

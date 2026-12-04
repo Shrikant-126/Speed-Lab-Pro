@@ -254,7 +254,7 @@ export const DOCS = [
       {
         id: 'p-settings', title: 'Settings', path: '/settings', summary: "Appearance, defaults, account, system status and this documentation.",
         blocks: [
-          { p: 'Tab “General”: appearance (light/dark/system), default device for scans, account (sign in/out), system status (which engines are available) and clearing local data.' },
+          { p: 'Tab “General”: appearance (light/dark/system), Install as an app, default device for scans, account (sign in/out), system status (which engines are available) and clearing local data.' },
           { p: 'Tab “Documentation”: this document, with a PDF download.' },
         ],
       },
@@ -313,6 +313,7 @@ export const DOCS = [
             ['Why does a page say “Position unknown” or “Browser inspection unavailable”?', 'The site runs in Lite mode on Vercel; that data needs the full Docker worker.'],
             ['Why did I not receive the sign-in / reset email?', 'Supabase’s free mailer sends ~2 emails per hour. Use password sign-in, or connect your own SMTP in Supabase.'],
             ['How do I deploy changes?', 'Push to GitHub “main” – Vercel deploys automatically in 1–2 minutes. Hard-refresh the browser (Ctrl+Shift+R) to see them.'],
+            ['Can I install it as an app?', 'Yes. SpeedLab Pro is an installable web app (PWA). Click “Install app” in the header or Settings → General, or use the browser: Chrome/Edge install icon in the address bar, Android “Add to Home screen”, iPhone Safari Share → “Add to Home Screen”. It then opens from a desktop / home-screen icon in its own window and always loads the latest deploy.'],
             ['Does it use AI?', 'No. Results are measured (Lighthouse, CrUX, Sharp) and analysed with fixed rules, so they are repeatable and explainable.'],
           ],
         },

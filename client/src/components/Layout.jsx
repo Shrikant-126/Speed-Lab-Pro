@@ -7,6 +7,7 @@ import {
 import { useApp } from '../context/AppContext.jsx';
 import { cx, PageSkeleton } from './ui.jsx';
 import { getSupabase } from '../lib/supabase.js';
+import { InstallAppButton } from './InstallApp.jsx';
 
 export const NAV_GROUPS = [
   {
@@ -242,6 +243,7 @@ export default function Layout() {
             )}
           </div>
           <ScanIndicator />
+          <InstallAppButton />
           <DeviceSwitch />
           <Account />
           <ThemeToggle />

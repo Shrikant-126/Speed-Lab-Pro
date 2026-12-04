@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import Documentation from '../components/Documentation.jsx';
+import { InstallAppCard } from '../components/InstallApp.jsx';
 import { Settings as SettingsIcon, Sun, Moon, Monitor, RefreshCw, CheckCircle2, XCircle, MinusCircle, LogOut, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { getSupabase } from '../lib/supabase.js';
@@ -84,6 +85,7 @@ export default function Settings() {
               ))}
             </div>
           </Card>
+          <InstallAppCard />
           <Card>
             <CardHeader title="Scan defaults" />
             <div className="flex flex-wrap items-end gap-4 p-5">
