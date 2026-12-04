@@ -6,6 +6,7 @@ import { EmptyState, Button, ErrorState } from './components/ui.jsx';
 // Every dashboard module is lazy-loaded so the initial bundle stays small.
 const Overview = lazy(() => import('./pages/Overview.jsx'));
 const Analyzer = lazy(() => import('./pages/Analyzer.jsx'));
+const Projects = lazy(() => import('./pages/Projects.jsx'));
 const CoreWebVitals = lazy(() => import('./pages/CoreWebVitals.jsx'));
 const LcpAnalysis = lazy(() => import('./pages/LcpAnalysis.jsx'));
 const ImageOptimizer = lazy(() => import('./pages/ImageOptimizer.jsx'));
@@ -63,6 +64,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route index element={<Overview />} />
           <Route path="analyzer" element={<Analyzer />} />
+          <Route path="projects" element={<Projects />} />
           <Route path="core-web-vitals" element={<CoreWebVitals />} />
           <Route path="lcp" element={<LcpAnalysis />} />
           <Route path="images" element={<ImageOptimizer />} />

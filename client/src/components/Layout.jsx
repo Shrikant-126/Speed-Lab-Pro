@@ -2,7 +2,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import {
   LayoutDashboard, ScanSearch, Activity, Target, Image, Video, Palette, FileCode2, Network, Puzzle,
-  Lightbulb, Code2, History, FileText, Settings, SearchCheck, Menu, X, Sun, Moon, Monitor, Smartphone, Zap, Loader2, LogIn, LogOut,
+  Lightbulb, Code2, History, FileText, Settings, SearchCheck, FolderKanban, Menu, X, Sun, Moon, Monitor, Smartphone, Zap, Loader2, LogIn, LogOut,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { cx, PageSkeleton } from './ui.jsx';
@@ -15,6 +15,7 @@ export const NAV_GROUPS = [
     items: [
       { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/analyzer', label: 'Website Analyzer', icon: ScanSearch },
+      { to: '/projects', label: 'Projects', icon: FolderKanban },
     ],
   },
   {

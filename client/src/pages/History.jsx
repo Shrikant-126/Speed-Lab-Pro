@@ -6,6 +6,7 @@ import { METRICS } from '@speedlab/shared/thresholds';
 import { formatBytes, formatMetric, shortUrl } from '@speedlab/shared/format';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
+import ProjectsManager from '../components/ProjectsManager.jsx';
 import { PageHeader, Card, CardHeader, Button, Select, EmptyState, ErrorState, Skeleton, Badge, Notice, SourceTag, scoreRating, RATING_COLOR, cx } from '../components/ui.jsx';
 
 const PAGE = 20;
@@ -108,60 +109,6 @@ function Comparison({ data, onClose }) {
   );
 }
 
-function Projects({ projects, reload }) {
-  const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const create = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await api('/projects', { method: 'POST', body: { name, url } });
-      setName('');
-      setUrl('');
-      reload();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async (id) => {
-    if (!window.confirm('Delete this project? Its scans are kept but unassigned.')) return;
-    try {
-      await api(`/projects/${id}`, { method: 'DELETE' });
-      reload();
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-  return (
-    <Card>
-      <CardHeader icon={FolderPlus} title="Website projects" subtitle="Group scans by website" />
-      <div className="space-y-4 p-5">
-        <form onSubmit={create} className="flex flex-wrap gap-2">
-          <input className="input min-w-[160px] flex-1" placeholder="Project name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
-          <input className="input min-w-[200px] flex-[2]" placeholder="https://example.com" value={url} onChange={(e) => setUrl(e.target.value)} required />
-          <Button type="submit" loading={busy}>Add project</Button>
-        </form>
-        {error && <ErrorState message={error} />}
-        {projects === null ? <Skeleton className="h-10" /> : projects.length ? (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {projects.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <div className="min-w-0"><p className="font-medium">{p.name}</p><p className="truncate text-xs text-slate-500">{p.url}</p></div>
-                <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(p.id)} aria-label="Delete project" />
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-slate-500">No projects yet.</p>}
-      </div>
-    </Card>
-  );
-}
-
 export default function History() {
   const { loadScan, scanning } = useApp();
   const navigate = useNavigate();
@@ -172,7 +119,7 @@ export default function History() {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [strategy, setStrategy] = useState('');
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useState(() => (/^[0-9a-f-]{36}$/i.test(new URLSearchParams(window.location.search).get('project') || '') ? new URLSearchParams(window.location.search).get('project') : ''));
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState([]);
   const [compare, setCompare] = useState(null);
@@ -254,6 +201,7 @@ export default function History() {
   return (
     <div className="space-y-6">
       <PageHeader icon={HistoryIcon} title="Scan History" description="All saved scans. Select two scans to compare before/after results." actions={<Button icon={GitCompare} disabled={selected.length !== 2} loading={comparing} onClick={runCompare}>Compare selected ({selected.length}/2)</Button>} />
+      <ProjectsManager projects={projects} reload={loadProjects} compact />
       {compare && <Comparison data={compare} onClose={() => setCompare(null)} />}
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4 dark:border-slate-800">
@@ -309,7 +257,6 @@ export default function History() {
           </div>
         )}
       </Card>
-      <Projects projects={projects} reload={loadProjects} />
     </div>
   );
 }

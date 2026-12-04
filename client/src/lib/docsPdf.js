@@ -15,7 +15,7 @@ const ACCENT = {
 };
 const tint = (rgb, a) => rgb.map((v) => Math.round(255 - (255 - v) * a));
 const GROUPS = [
-  ['Dashboard', ['p-overview', 'p-analyzer']],
+  ['Dashboard', ['p-overview', 'p-analyzer', 'p-projects']],
   ['Diagnostics', ['p-cwv', 'p-lcp', 'p-images', 'p-video', 'p-css', 'p-js', 'p-network', 'p-third', 'p-seo']],
   ['Optimize', ['p-suggestions', 'p-codegen']],
   ['Manage', ['p-history', 'p-reports', 'p-settings']],

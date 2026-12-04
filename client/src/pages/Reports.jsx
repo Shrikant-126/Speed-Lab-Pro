@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FileText, Download, Trash2, FileDown, FileType2, Sheet, Smartphone, Monitor, Layers } from 'lucide-react';
+import { FileText, Download, Trash2, FileDown, Smartphone, Monitor, Layers } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
-import { api, downloadBlob } from '../lib/api.js';
+import { api } from '../lib/api.js';
 
 // Each format is generated in the browser from the saved scan (libraries load on demand).
-const FORMATS = [
-  { key: 'pdf', label: 'PDF', icon: FileDown, hint: 'Best for sharing and printing' },
-  { key: 'docx', label: 'Word', icon: FileType2, hint: 'Editable document (.docx)' },
-  { key: 'xlsx', label: 'Excel', icon: Sheet, hint: 'Sheets + fix tracker (.xlsx)' },
-];
+const FORMATS = [{ key: 'pdf', label: 'PDF', icon: FileDown, hint: 'Best for sharing and printing' }];
 import { Card, CardHeader, PageHeader, Button, Select, ErrorState, EmptyState, Skeleton, Notice } from '../components/ui.jsx';
 import { shortUrl } from '@speedlab/shared/format';
 
@@ -76,16 +72,8 @@ export default function Reports() {
     })();
     const name = `speedlab-${host}-${other ? 'mobile-desktop' : full.strategy}-${new Date(full.createdAt).toISOString().slice(0, 10)}`;
     const input = { report: full, reports, compare };
-    if (format === 'docx') {
-      const { generateDocxReport } = await import('../lib/reportDocx.js');
-      downloadBlob(await generateDocxReport(input), `${name}.docx`);
-    } else if (format === 'xlsx') {
-      const { generateExcelReport } = await import('../lib/reportExcel.js');
-      downloadBlob(await generateExcelReport(input), `${name}.xlsx`);
-    } else {
-      const { generatePdfReport } = await import('../lib/pdf.js');
-      (await generatePdfReport(input)).save(`${name}.pdf`);
-    }
+    const { generatePdfReport } = await import('../lib/pdf.js');
+    (await generatePdfReport(input)).save(`${name}.pdf`);
     if (record) {
       const base = (t || `Performance report – ${host}`).replace(BOTH_SUFFIX, '');
       await api('/reports', { method: 'POST', body: { scanId: sid, compareScanId: other ? null : cid || null, title: other ? `${base}${BOTH_SUFFIX}` : base } });
@@ -112,10 +100,10 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <PageHeader icon={FileText} title="Reports" description="Easy-to-read reports for clients and teams: verdict, what each metric means, what is good, what to fix first, images, CSS/JS and an optional before/after comparison – as PDF, Word or Excel." />
+      <PageHeader icon={FileText} title="Reports" description="Easy-to-read PDF reports for clients and teams: verdict, what each metric means, what is good, what to fix first, images, CSS/JS and an optional before/after comparison." />
       {error && <ErrorState message={error} onRetry={load} />}
       <Card>
-        <CardHeader title="Generate report" subtitle="Choose a scan, then download it in the format you need" icon={FileDown} />
+        <CardHeader title="Generate report" subtitle="Choose a scan, then download the PDF" icon={FileDown} />
         <div className="space-y-4 p-5">
           {scans === null ? (
             <Skeleton className="h-32" />
@@ -165,8 +153,7 @@ export default function Reports() {
               </div>
               {compareId && !together && <Notice>The comparison section shows measured results of both scans; estimated savings are labelled separately.</Notice>}
               <div>
-                <span className="label">Download as</span>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:max-w-sm">
                   {FORMATS.map((f) => (
                     <button
                       key={f.key}

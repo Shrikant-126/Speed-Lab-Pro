@@ -18,7 +18,7 @@ export const DOCS = [
           'Finds the exact cause: oversized images, render-blocking CSS/JS, unused code, slow server, third-party scripts.',
           'Generates fixes: resized/converted images, preload hints, delayed scripts, a WordPress optimisation plugin.',
           'Checks SEO and tracking setup (meta tags, sitemap, schema, GTM/GA4, broken links).',
-          'Creates client reports as PDF, Word or Excel – mobile and desktop in one report.',
+          'Creates client-ready PDF reports – mobile and desktop in one report.',
         ],
       },
       { note: 'SpeedLab Pro does not use AI models (no Hugging Face, no LLM). All results come from Google Lighthouse / PageSpeed Insights, real-user data (Chrome UX Report), direct measurements and SpeedLab’s own rule-based analysis – so every number can be traced back to a measurement.' },
@@ -61,7 +61,7 @@ export const DOCS = [
             ['Code hosting', 'GitHub', 'Source code, history, and the trigger for Vercel deployments.'],
             ['Image measurement', 'Sharp (server)', 'Re-encodes images to measure real WebP/AVIF/compressed sizes – savings are measured, not guessed.'],
             ['In-browser tools', 'jSquash (Squoosh WASM codecs), ffmpeg.wasm', 'Convert images and compress videos inside your browser – files are not uploaded.'],
-            ['Reports', 'jsPDF, docx, ExcelJS', 'Generate PDF, Word and Excel reports in the browser.'],
+            ['Reports & exports', 'jsPDF, ExcelJS', 'jsPDF creates the PDF reports in the browser; ExcelJS powers the SEO checks Excel export/import.'],
           ],
         },
       },
@@ -110,6 +110,14 @@ export const DOCS = [
           { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
           { p: 'Project dropdown (shown once you have projects): the scan is saved inside that project – a folder for one website or client. Choosing a project fills in its URL; typing or pasting a URL selects that website’s project automatically (http/https and www are ignored). If the URL and the project do not match, a warning offers “Use project URL” or “Save without project”. Projects only label scans – they do not change the results.' },
           { example: 'Example: https://www.winyahbayclub.com + Both → two results cards (mobile and desktop) with scores and metrics.' },
+        ],
+      },
+      {
+        id: 'p-projects', title: 'Projects', path: '/projects', summary: "One project per website or client – scan, filter and organise.",
+        blocks: [
+          { p: 'Create a project with the website URL (the name is optional – the domain is used). Each project has “Scan now” (opens Website Analyzer with its URL) and “View scans” (opens Scan History filtered to that project). Deleting a project keeps its scans, they just become unassigned.' },
+          { p: 'In Website Analyzer, choosing a project fills in its URL, and typing a URL selects the matching project automatically.' },
+          { example: 'Example: add https://haloluxe.com → “haloluxe.com” project → Scan now → both devices are scanned and saved in that project.' },
         ],
       },
       {
@@ -240,15 +248,15 @@ export const DOCS = [
         id: 'p-history', title: 'Scan History', path: '/history', summary: "All saved scans; compare two scans before and after a fix.",
         blocks: [
           { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
-          { p: 'Website projects: create a project with a name and its URL (e.g. “winyahbayclub” – https://www.winyahbayclub.com). Then choose it in Website Analyzer when scanning, and use the “All projects” filter here to see only that website’s scans. Deleting a project keeps its scans, they just become unassigned.' },
+          { p: 'Website projects are shown at the top (also on the Projects page). Use the “All projects” filter to see only one website’s scans – “View scans” on a project opens this page already filtered.' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
         ],
       },
       {
-        id: 'p-reports', title: 'Reports', path: '/reports', summary: "Client reports as PDF, Word or Excel – mobile and desktop together.",
+        id: 'p-reports', title: 'Reports', path: '/reports', summary: "Client-ready PDF reports – mobile and desktop together.",
         blocks: [
-          { p: 'Download a client-ready report as PDF, Word (.docx) or Excel (.xlsx). Choose “Mobile + Desktop” to put both devices in one report, or “Only this scan” for a single device (with optional before/after comparison).' },
-          { list: ['PDF: cover with score gauges and verdict, metric cards, what is good, what to fix first, details.', 'Word: the same content, editable.', 'Excel: Summary, Speed metrics, Fix list (with Status/Owner/Notes), Images, CSS & JavaScript, Third parties, Glossary.'] },
+          { p: 'Download a client-ready PDF report. Choose “Mobile + Desktop” to put both devices in one report, or “Only this scan” for a single device (with optional before/after comparison).' },
+          { list: ['Cover with score gauges and verdict (Fast / Average / Slow).', 'Metric cards with what each metric means and its target.', 'What is already good and what to fix first (why / how / saving).', 'Images, render-blocking and unused CSS/JS, third parties, all issues and a glossary.'] },
         ],
       },
       {
