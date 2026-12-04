@@ -248,7 +248,7 @@ export const DOCS = [
         id: 'p-history', title: 'Scan History', path: '/history', summary: "All saved scans; compare two scans before and after a fix.",
         blocks: [
           { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
-          { p: 'Website projects are shown at the top (also on the Projects page). Use the “All projects” filter to see only one website’s scans – “View scans” on a project opens this page already filtered.' },
+          { p: 'By default the list shows only the website selected in the header (e.g. relevancerecovery.com, with or without www). Choose a project, click a project’s history icon, or type a URL to switch website; “Show all websites” lists every scan. Website projects are shown at the top (also on the Projects page).' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
         ],
       },

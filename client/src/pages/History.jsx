@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { History as HistoryIcon, Trash2, ExternalLink, GitCompare, Search, FolderPlus, X, Smartphone, Monitor, RotateCcw } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from 'recharts';
@@ -10,6 +10,16 @@ import ProjectsManager from '../components/ProjectsManager.jsx';
 import { PageHeader, Card, CardHeader, Button, Select, EmptyState, ErrorState, Skeleton, Badge, Notice, SourceTag, scoreRating, RATING_COLOR, cx } from '../components/ui.jsx';
 
 const PAGE = 20;
+/** Website key used for filtering: host without www ("relevancerecovery.com"). */
+const siteOf = (u) => {
+  const v = String(u || '').trim();
+  if (!v) return '';
+  try {
+    return new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`).host.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return v.toLowerCase();
+  }
+};
 const SCORE_LABEL = { performance: 'Performance', accessibility: 'Accessibility', bestPractices: 'Best Practices', seo: 'SEO' };
 const WEIGHT_LABEL = { image: 'Images', js: 'JavaScript', css: 'CSS', font: 'Fonts', media: 'Media', document: 'HTML', total: 'Total' };
 
@@ -110,16 +120,19 @@ function Comparison({ data, onClose }) {
 }
 
 export default function History() {
-  const { loadScan, scanning } = useApp();
+  const { loadScan, scanning, report } = useApp();
+  const projectParam = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(window.location.search).get('project') || '') ? new URLSearchParams(window.location.search).get('project') : '';
+  const currentSite = siteOf(report?.finalUrl || report?.url);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState(null);
-  const [q, setQ] = useState('');
-  const [query, setQuery] = useState('');
+  // Default: only the website selected in the header (or the project from ?project=).
+  const [q, setQ] = useState(() => (projectParam ? '' : currentSite));
+  const [query, setQuery] = useState(() => (projectParam ? '' : currentSite));
   const [strategy, setStrategy] = useState('');
-  const [projectId, setProjectId] = useState(() => (/^[0-9a-f-]{36}$/i.test(new URLSearchParams(window.location.search).get('project') || '') ? new URLSearchParams(window.location.search).get('project') : ''));
+  const [projectId, setProjectId] = useState(projectParam);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState([]);
   const [compare, setCompare] = useState(null);
@@ -134,7 +147,6 @@ export default function History() {
       const params = new URLSearchParams({ limit: String(PAGE), offset: String(page * PAGE) });
       if (query) params.set('url', query);
       if (strategy) params.set('strategy', strategy);
-      if (projectId) params.set('projectId', projectId);
       const r = await api(`/scans?${params}`);
       setRows(r.rows);
       setTotal(r.total);
@@ -145,6 +157,35 @@ export default function History() {
   useEffect(() => { load(); }, [load]);
   const loadProjects = useCallback(() => api('/projects').then(setProjects).catch(() => setProjects([])), []);
   useEffect(() => { loadProjects(); }, [loadProjects]);
+
+  // Filter by website (host), so a project also shows that site's older, unassigned scans.
+  const setSite = (site, pid = null) => {
+    setPage(0);
+    setQ(site);
+    setQuery(site);
+    setProjectId(pid ?? ((projects || []).find((p) => siteOf(p.url) === site && site)?.id || ''));
+  };
+  // ?project=<id>: filter to that project's website once projects are loaded.
+  useEffect(() => {
+    if (!projectParam || !projects) return;
+    const p = projects.find((x) => x.id === projectParam);
+    if (p) setSite(siteOf(p.url), p.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects]);
+  // Mark the matching project for the default (header) website.
+  useEffect(() => {
+    if (projectParam || !projects || projectId || !query) return;
+    const m = projects.find((p) => siteOf(p.url) === query);
+    if (m) setProjectId(m.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projects]);
+  // When another site is chosen in the header, follow it.
+  const lastSite = useRef(currentSite);
+  useEffect(() => {
+    if (currentSite && currentSite !== lastSite.current) setSite(currentSite);
+    lastSite.current = currentSite;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSite]);
 
   const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s.slice(-1), id]));
   const open = async (id) => {
@@ -201,16 +242,38 @@ export default function History() {
   return (
     <div className="space-y-6">
       <PageHeader icon={HistoryIcon} title="Scan History" description="All saved scans. Select two scans to compare before/after results." actions={<Button icon={GitCompare} disabled={selected.length !== 2} loading={comparing} onClick={runCompare}>Compare selected ({selected.length}/2)</Button>} />
-      <ProjectsManager projects={projects} reload={loadProjects} compact />
+      <ProjectsManager projects={projects} reload={loadProjects} compact activeId={projectId} onSelect={(p) => setSite(siteOf(p.url), p.id)} />
       {compare && <Comparison data={compare} onClose={() => setCompare(null)} />}
       <Card>
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-4 dark:border-slate-800">
-          <form className="relative min-w-[220px] flex-1" onSubmit={(e) => { e.preventDefault(); setPage(0); setQuery(q.trim()); }}>
+          <form className="relative min-w-[220px] flex-1" onSubmit={(e) => { e.preventDefault(); setSite(siteOf(q) || q.trim().toLowerCase()); }}>
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input className="input pl-9" placeholder="Filter by URL (press Enter)" value={q} onChange={(e) => setQ(e.target.value)} />
           </form>
           <Select value={strategy} onChange={(v) => { setPage(0); setStrategy(v); }} options={[{ value: '', label: 'All devices' }, { value: 'mobile', label: 'Mobile' }, { value: 'desktop', label: 'Desktop' }]} />
-          <Select value={projectId} onChange={(v) => { setPage(0); setProjectId(v); }} options={[{ value: '', label: 'All projects' }, ...(projects || []).map((p) => ({ value: p.id, label: p.name }))]} />
+          <Select value={projectId} onChange={(v) => { const p = (projects || []).find((x) => x.id === v); setSite(p ? siteOf(p.url) : '', v); }} options={[{ value: '', label: query && !projectId ? 'No project' : 'All websites' }, ...(projects || []).map((p) => ({ value: p.id, label: p.name }))]} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-2.5 text-sm dark:border-slate-800">
+          {query ? (
+            <>
+              <span className="text-slate-500 dark:text-slate-400">Showing scans of</span>
+              <span className="rounded-full bg-brand-400/15 px-2.5 py-0.5 font-semibold text-brand-700 dark:text-brand-300">{query}</span>
+              {projectId && <span className="text-xs text-slate-500">project “{(projects || []).find((p) => p.id === projectId)?.name}”</span>}
+              <span className="text-xs text-slate-400">· {total} scan{total === 1 ? '' : 's'}</span>
+              <button type="button" onClick={() => setSite('', '')} className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-white/5 dark:hover:text-white">
+                <X size={13} /> Show all websites
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="text-slate-500 dark:text-slate-400">Showing scans of all websites · {total}</span>
+              {currentSite && (
+                <button type="button" onClick={() => setSite(currentSite)} className="ml-auto rounded-lg px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-400/10 dark:text-brand-300">
+                  Only {currentSite}
+                </button>
+              )}
+            </>
+          )}
         </div>
         {error && <div className="p-4"><ErrorState message={error} onRetry={load} /></div>}
         {rows === null && !error ? (

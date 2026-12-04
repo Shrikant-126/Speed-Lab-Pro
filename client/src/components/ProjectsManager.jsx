@@ -14,7 +14,7 @@ const hostOf = (u) => {
   }
 };
 
-export default function ProjectsManager({ projects, reload, compact = false }) {
+export default function ProjectsManager({ projects, reload, compact = false, onSelect = null, activeId = '' }) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState(null);
@@ -70,9 +70,13 @@ export default function ProjectsManager({ projects, reload, compact = false }) {
                   <Link to={`/analyzer?url=${encodeURIComponent(p.url)}`} title="Open Website Analyzer with this URL">
                     <Button size="sm" variant={compact ? 'ghost' : 'secondary'} icon={ScanSearch}>{compact ? '' : 'Scan now'}</Button>
                   </Link>
-                  <Link to={`/history?project=${p.id}`} title="Show only this project's scans">
-                    <Button size="sm" variant={compact ? 'ghost' : 'secondary'} icon={HistoryIcon}>{compact ? '' : 'View scans'}</Button>
-                  </Link>
+                  {onSelect ? (
+                    <Button size="sm" variant={activeId === p.id ? 'primary' : 'ghost'} icon={HistoryIcon} onClick={() => onSelect(p)} title="Show only this project's scans" aria-label={`Show scans of ${p.name}`} />
+                  ) : (
+                    <Link to={`/history?project=${p.id}`} title="Show only this project's scans">
+                      <Button size="sm" variant={compact ? 'ghost' : 'secondary'} icon={HistoryIcon}>{compact ? '' : 'View scans'}</Button>
+                    </Link>
+                  )}
                   <Button size="sm" variant="ghost" icon={Trash2} onClick={() => remove(p.id)} aria-label={`Delete project ${p.name}`} />
                 </div>
               </li>
