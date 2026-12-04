@@ -138,10 +138,14 @@ function SiteStats() {
     ? `${st.users ?? '—'} registered users · ${st.visitors} unique visitors (${st.visitorsToday} today) · ${st.visits} visits (${st.visitsToday} today)`
     : `${st.users ?? '—'} registered users · visit counting is not set up yet (run supabase/migrations/20261204_site_visits.sql in Supabase)`;
   return (
-    <div className="hidden items-center gap-3 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1 text-xs text-slate-600 md:flex dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300" title={title}>
-      <span className="inline-flex items-center gap-1"><Users size={13} className="text-brand-600 dark:text-brand-400" /><b className="tabular-nums">{fmtCount(st.users)}</b> users</span>
-      <span className="inline-flex items-center gap-1"><Eye size={13} className="text-sky-500" /><b className="tabular-nums">{fmtCount(st.visitors)}</b> visitors</span>
-      <span className="inline-flex items-center gap-1"><MousePointerClick size={13} className="text-amber-500" /><b className="tabular-nums">{fmtCount(st.visits)}</b> visits</span>
+    <div className="hidden items-center gap-2 rounded-full border border-slate-200/80 bg-white/70 px-2 py-0.5 text-[11px] text-slate-600 md:flex dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300" title={title}>
+      <span className="inline-flex items-center gap-0.5"><Users size={12} className="text-brand-600 dark:text-brand-400" /><b className="tabular-nums">{fmtCount(st.users)}</b></span>
+      {st.tracking && (
+        <>
+          <span className="inline-flex items-center gap-0.5"><Eye size={12} className="text-sky-500" /><b className="tabular-nums">{fmtCount(st.visitors)}</b></span>
+          <span className="inline-flex items-center gap-0.5"><MousePointerClick size={12} className="text-amber-500" /><b className="tabular-nums">{fmtCount(st.visits)}</b></span>
+        </>
+      )}
     </div>
   );
 }
