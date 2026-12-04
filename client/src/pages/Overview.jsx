@@ -26,13 +26,27 @@ const host = (u) => {
 };
 
 /** Big thin number with a small unit, e.g. 28.6 km/h. */
+const RATING_TEXT = { good: 'text-[#4ade80]', 'needs-improvement': 'text-[#ffc14d]', poor: 'text-[#ff7a6e]' };
+// Where each hero metric links to: the matching "Why is it slow?" tab, or the most useful page.
+const METRIC_LINK = {
+  fcp: '/core-web-vitals?metric=fcp',
+  lcp: '/core-web-vitals?metric=lcp',
+  tbt: '/core-web-vitals?metric=tbt',
+  cls: '/core-web-vitals?metric=cls',
+  inp: '/core-web-vitals?metric=inp',
+  si: '/suggestions',
+  weight: '/network',
+};
+/** Page weight rating (heuristic): <= 1.6 MB good, <= 4 MB needs work, above poor. */
+const weightRating = (b) => (b == null ? null : b <= 1.6 * 1024 * 1024 ? 'good' : b <= 4 * 1024 * 1024 ? 'needs-improvement' : 'poor');
+
 function BigValue({ metric, value, className }) {
   if (value === null || value === undefined) return <span className={cx('num text-white/40', className)}>—</span>;
   const [num, unit] = formatMetric(metric, value).split(' ');
   const rating = rateMetric(metric, value);
   return (
     <span className={cx('num', className)}>
-      <span className={rating === 'poor' ? 'text-[#ff7a6e]' : rating === 'needs-improvement' ? 'text-[#ffc14d]' : 'text-white'}>{num}</span>
+      <span className={RATING_TEXT[rating] || 'text-white'}>{num}</span>
       {unit && <span className="ml-1 text-base font-normal text-white/50">{unit}</span>}
     </span>
   );
@@ -59,18 +73,21 @@ function Hero({ report }) {
           <h1 className="mt-1 truncate text-lg font-medium text-white/90" title={report.finalUrl}>{host(report.finalUrl)}</h1>
           <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-white/10 pt-5 sm:grid-cols-3">
             {[
-              ['FCP', <BigValue key="f" metric="fcp" value={report.lab.fcp?.value} className="text-3xl" />],
-              ['LCP', <BigValue key="l" metric="lcp" value={report.lab.lcp?.value} className="text-3xl" />],
-              ['TBT', <BigValue key="t" metric="tbt" value={report.lab.tbt?.value} className="text-3xl" />],
-              ['CLS', <BigValue key="c" metric="cls" value={report.lab.cls?.value} className="text-3xl" />],
-              ['Speed Index', <BigValue key="s" metric="si" value={report.lab.si?.value} className="text-3xl" />],
-              inp !== null && ['INP (real users)', <BigValue key="i" metric="inp" value={inp} className="text-3xl" />],
-              ['Page weight', <span key="w" className="num text-3xl text-white">{formatBytes(report.resources.summary.bytes).split(' ')[0]}<span className="ml-1 text-base font-normal text-white/50">{formatBytes(report.resources.summary.bytes).split(' ')[1]}</span></span>],
-            ].filter(Boolean).map(([label, val]) => (
-              <div key={label}>
-                <p className="text-xs text-white/55">{label}</p>
+              ['FCP', 'fcp', <BigValue key="f" metric="fcp" value={report.lab.fcp?.value} className="text-3xl" />],
+              ['LCP', 'lcp', <BigValue key="l" metric="lcp" value={report.lab.lcp?.value} className="text-3xl" />],
+              ['TBT', 'tbt', <BigValue key="t" metric="tbt" value={report.lab.tbt?.value} className="text-3xl" />],
+              ['CLS', 'cls', <BigValue key="c" metric="cls" value={report.lab.cls?.value} className="text-3xl" />],
+              ['Speed Index', 'si', <BigValue key="s" metric="si" value={report.lab.si?.value} className="text-3xl" />],
+              inp !== null && ['INP (real users)', 'inp', <BigValue key="i" metric="inp" value={inp} className="text-3xl" />],
+              ['Page weight', 'weight', <span key="w" className="num text-3xl"><span className={RATING_TEXT[weightRating(report.resources.summary.bytes)] || 'text-white'}>{formatBytes(report.resources.summary.bytes).split(' ')[0]}</span><span className="ml-1 text-base font-normal text-white/50">{formatBytes(report.resources.summary.bytes).split(' ')[1]}</span></span>],
+            ].filter(Boolean).map(([label, key, val]) => (
+              <Link key={label} to={METRIC_LINK[key]} className="group -m-2 rounded-xl p-2 transition hover:bg-white/[0.06]" title={`${label}: see why and how to fix it`}>
+                <p className="flex items-center gap-1.5 text-xs text-white/55">
+                  {label}
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-brand-300 opacity-0 transition group-hover:opacity-100">Fix <ArrowRight size={11} /></span>
+                </p>
                 <p className="mt-1">{val}</p>
-              </div>
+              </Link>
             ))}
           </div>
           <div className="mt-7 flex flex-wrap gap-2">

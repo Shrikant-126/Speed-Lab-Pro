@@ -100,6 +100,7 @@ export const DOCS = [
         blocks: [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
+          { p: 'Metric colours: green = good, yellow = needs improvement, red = poor (page weight: up to 1.6 MB green, up to 4 MB yellow). Click a metric to jump to its fix: FCP, LCP, TBT, CLS and INP open the matching “Why is each metric slow?” tab in Core Web Vitals, Speed Index opens Optimization Suggestions and Page weight opens Network Analysis.' },
           { example: 'Example: score 65, LCP 2.93 s (orange), TBT 1.10 s (red) → the page shows content reasonably fast but JavaScript freezes it; start with the JavaScript Analyzer.' },
         ],
       },

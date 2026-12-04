@@ -1,6 +1,7 @@
 // "Why is this metric slow?" – per metric, the elements/resources Lighthouse blamed, cropped out
 // of the Lighthouse screenshot with the element outlined, plus the cause and the fix.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Stethoscope, Wrench, X, ImageOff, FileCode2 } from 'lucide-react';
 import { METRICS, rateMetric } from '@speedlab/shared/thresholds';
 import { formatMetric, shortUrl } from '@speedlab/shared/format';
@@ -122,8 +123,18 @@ export default function MetricDiagnosis({ report }) {
     return { rating: rateMetric(t.lab, v), value: v, metric: t.lab, src: 'lab' };
   };
   const worst = [...TABS].sort((a, b) => RANK[ratingOf(a).rating] - RANK[ratingOf(b).rating])[0].key;
-  const [tab, setTab] = useState(worst);
-  useEffect(() => setTab(worst), [report.id, worst]);
+  // ?metric=lcp (from the Overview metrics) opens that tab and scrolls here.
+  const [params] = useSearchParams();
+  const wanted = { inp: 'tbt', si: 'fcp' }[params.get('metric')] || params.get('metric');
+  const fromUrl = TABS.some((x) => x.key === wanted) ? wanted : null;
+  const [tab, setTab] = useState(fromUrl || worst);
+  useEffect(() => setTab(fromUrl || worst), [report.id, worst, fromUrl]);
+  const cardRef = useRef(null);
+  useEffect(() => {
+    if (!fromUrl) return undefined;
+    const t = setTimeout(() => cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    return () => clearTimeout(t);
+  }, [fromUrl]);
 
   if (!d) {
     return (
@@ -139,7 +150,8 @@ export default function MetricDiagnosis({ report }) {
   const r = ratingOf(t);
   const m = d.metrics[tab] || { items: [] };
   return (
-    <Card>
+    <Card id="metric-diagnosis" className="scroll-mt-24">
+      <div ref={cardRef} />
       <CardHeader
         icon={Stethoscope}
         title="Why is each metric slow?"
