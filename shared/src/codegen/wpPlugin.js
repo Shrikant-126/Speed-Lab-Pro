@@ -16,6 +16,10 @@ export const WP_FEATURES = [
   { key: 'woo_cart_fragments', group: 'JavaScript', label: 'WooCommerce: disable cart fragments outside the shop', desc: 'Removes the wc-cart-fragments AJAX call on non-shop pages.' },
   { key: 'heartbeat', group: 'JavaScript', label: 'Limit the Heartbeat API', desc: 'Disables Heartbeat on the front end and slows it to 60 s in the admin.' },
   { key: 'minify_html', group: 'HTML & CSS', label: 'Minify HTML output', desc: 'Removes HTML comments and collapses whitespace (keeps <pre>, <textarea>, <script>, <style> untouched).' },
+  { key: 'minify_css', group: 'HTML & CSS', label: 'Minify CSS files', desc: 'Serves a minified copy of your own stylesheets (comments and whitespace removed, relative url() paths fixed). Already-minified .min.css files are left as they are.' },
+  { key: 'combine_css', group: 'HTML & CSS', label: 'Combine CSS files', desc: 'Merges your own <head> stylesheets into one file (fewer requests). Skips external files, @import, print/conditional styles and handles with inline CSS. Test the design afterwards.' },
+  { key: 'minify_js', group: 'JavaScript', label: 'Minify JavaScript files (safe mode)', desc: 'Serves a lighter copy of your own scripts: removes blank lines and indentation only, so code cannot break. .min.js files are skipped.' },
+  { key: 'combine_js', group: 'JavaScript', label: 'Combine JavaScript files (footer)', desc: 'Merges your own footer scripts into one file, keeping their order and localized data. Header scripts (e.g. jQuery), external files and scripts with inline code stay separate.' },
   { key: 'async_css', group: 'HTML & CSS', label: 'Load selected stylesheets asynchronously', desc: 'Non-critical style handles load with media="print" onload swap.', needs: 'asyncCss' },
   { key: 'google_fonts_swap', group: 'HTML & CSS', label: 'Google Fonts: add display=swap', desc: 'Text stays visible while Google Fonts load.', default: true },
   { key: 'disable_dashicons', group: 'HTML & CSS', label: 'Remove Dashicons for visitors', desc: 'Dashicons CSS loads only for logged-in users.', default: true },
@@ -36,7 +40,137 @@ export const WP_DEFAULT_SETTINGS = {
   asyncCss: [],
   preloadFonts: [],
   preconnect: ['https://fonts.gstatic.com'],
+  assetExclude: ['admin-bar', 'dashicons', 'wp-block-library'],
 };
+
+const ASSET_KEYS = ['minify_css', 'combine_css', 'minify_js', 'combine_js'];
+
+/** Shared helpers for minify/combine: local-file lookup, minifiers, cache folder. Emitted once. */
+function assetHelpers(s) {
+  return String.raw`// ---- SpeedLab asset cache (used by minify / combine) ----------------------------------
+// Optimised copies are written once to wp-content/uploads/speedlab-cache/ and rebuilt
+// automatically when the original file changes. Deactivating the plugin deletes the cache.
+define( 'SPEEDLAB_ASSET_EXCLUDE', ${phpArray(clean(s.assetExclude))} );
+
+function speedlab_cache_dir() {
+	$u = wp_upload_dir( null, false );
+	return array( trailingslashit( $u['basedir'] ) . 'speedlab-cache', trailingslashit( set_url_scheme( $u['baseurl'] ) ) . 'speedlab-cache' );
+}
+
+function speedlab_cache_url( $name ) {
+	list( $dir, $url ) = speedlab_cache_dir();
+	return file_exists( $dir . '/' . $name ) ? $url . '/' . $name : false;
+}
+
+function speedlab_cache_write( $name, $content ) {
+	list( $dir, $url ) = speedlab_cache_dir();
+	if ( ! wp_mkdir_p( $dir ) ) {
+		return false;
+	}
+	$path = $dir . '/' . $name;
+	if ( ! file_exists( $path ) && false === file_put_contents( $path, $content, LOCK_EX ) ) {
+		return false;
+	}
+	return $url . '/' . $name;
+}
+
+register_deactivation_hook( __FILE__, function () {
+	list( $dir ) = speedlab_cache_dir();
+	foreach ( (array) glob( $dir . '/*.{css,js}', GLOB_BRACE ) as $f ) {
+		@unlink( $f );
+	}
+} );
+
+/** Absolute URL of an enqueued src (core uses site-relative paths). */
+function speedlab_abs_url( $src ) {
+	if ( 0 === strpos( $src, '//' ) ) {
+		return ( is_ssl() ? 'https:' : 'http:' ) . $src;
+	}
+	if ( isset( $src[0] ) && '/' === $src[0] ) {
+		return site_url( $src );
+	}
+	return $src;
+}
+
+/** Local file for a stylesheet/script URL on this site, or false (external, missing, outside WordPress). */
+function speedlab_local_path( $src ) {
+	if ( ! is_string( $src ) || '' === $src ) {
+		return false;
+	}
+	$src = set_url_scheme( preg_replace( '/[?#].*$/', '', speedlab_abs_url( $src ) ) );
+	$map = array(
+		set_url_scheme( content_url() ) . '/' => WP_CONTENT_DIR,
+		set_url_scheme( includes_url() )      => ABSPATH . WPINC,
+		set_url_scheme( site_url( '/' ) )     => ABSPATH,
+	);
+	foreach ( $map as $url => $dir ) {
+		if ( 0 !== stripos( $src, $url ) ) {
+			continue;
+		}
+		$root = realpath( $dir );
+		$file = realpath( rtrim( $dir, '/\\' ) . '/' . ltrim( rawurldecode( substr( $src, strlen( $url ) ) ), '/' ) );
+		if ( ! $root || ! $file || 0 !== strpos( wp_normalize_path( $file ), wp_normalize_path( $root ) ) ) {
+			return false;
+		}
+		return ( is_readable( $file ) && preg_match( '/\.(css|js)$/i', $file ) ) ? $file : false;
+	}
+	return false;
+}
+
+/** Make relative url(...) references absolute, because the optimised file lives in another folder. */
+function speedlab_css_fix_urls( $css, $src ) {
+	$base = trailingslashit( dirname( set_url_scheme( preg_replace( '/[?#].*$/', '', speedlab_abs_url( $src ) ) ) ) );
+	return preg_replace_callback(
+		'/url\(\s*([\'"]?)(?!data:|https?:|\/\/|\/|#|about:)([^\'")]+)\1\s*\)/i',
+		function ( $m ) use ( $base ) {
+			return 'url(' . $m[1] . $base . $m[2] . $m[1] . ')';
+		},
+		$css
+	);
+}
+
+function speedlab_minify_css( $css ) {
+	$css = preg_replace( '#/\*(?!!)[\s\S]*?\*/#', '', $css );   // comments (keeps /*! licence */)
+	$css = preg_replace( '/\s+/', ' ', $css );
+	$css = preg_replace( '/\s*([{};,>])\s*/', '$1', $css );       // never touches + ~ ( ) used by calc()
+	$css = preg_replace( '/;}/', '}', $css );
+	return trim( $css );
+}
+
+/** Safe-mode JS minification: only blank lines and indentation, so no code can break. */
+function speedlab_minify_js( $js ) {
+	$out = array();
+	foreach ( preg_split( '/\R/', $js ) as $line ) {
+		$t = trim( $line );
+		if ( '' !== $t ) {
+			$out[] = $t;
+		}
+	}
+	return implode( "
+", $out ) . "
+";
+}
+
+/** Optimised copy of one local file (minified), or false to keep the original. */
+function speedlab_minified_url( $src, $type ) {
+	$file = speedlab_local_path( $src );
+	if ( ! $file || preg_match( '/\.min\.(css|js)$/i', $file ) ) {
+		return false;
+	}
+	$name = $type . '-' . md5( $file . '|' . filemtime( $file ) ) . '.' . $type;
+	$cached = speedlab_cache_url( $name );
+	if ( $cached ) {
+		return $cached;
+	}
+	$code = file_get_contents( $file );
+	if ( false === $code || ( 'css' === $type && false !== stripos( $code, '@import' ) ) ) {
+		return false;
+	}
+	$code = 'css' === $type ? speedlab_minify_css( speedlab_css_fix_urls( $code, $src ) ) : speedlab_minify_js( $code );
+	return speedlab_cache_write( $name, $code );
+}`;
+}
+
 
 function block(key, s) {
   switch (key) {
@@ -234,6 +368,151 @@ function speedlab_minify_html( $html ) {
 		$html
 	);
 }`;
+    case 'minify_css':
+      return String.raw`// ---- Minify CSS files ------------------------------------------------------------------------
+add_filter( 'style_loader_src', function ( $src, $handle ) {
+	if ( is_admin() || is_customize_preview() || in_array( $handle, SPEEDLAB_ASSET_EXCLUDE, true ) ) {
+		return $src;
+	}
+	$min = speedlab_minified_url( $src, 'css' );
+	return $min ? $min : $src;
+}, 20, 2 );`;
+    case 'minify_js':
+      return String.raw`// ---- Minify JavaScript files (safe mode) -------------------------------------------------------
+add_filter( 'script_loader_src', function ( $src, $handle ) {
+	if ( is_admin() || is_customize_preview() || in_array( $handle, SPEEDLAB_ASSET_EXCLUDE, true ) ) {
+		return $src;
+	}
+	$min = speedlab_minified_url( $src, 'js' );
+	return $min ? $min : $src;
+}, 20, 2 );`;
+    case 'combine_css':
+      return String.raw`// ---- Combine CSS files (head) ------------------------------------------------------------------
+add_action( 'wp_print_styles', function () {
+	if ( is_admin() || is_customize_preview() ) {
+		return;
+	}
+	$styles = wp_styles();
+	$styles->all_deps( $styles->queue );
+	$todo          = $styles->to_do;
+	$styles->to_do = array();
+	$take          = array();
+	foreach ( $todo as $handle ) {
+		$obj = isset( $styles->registered[ $handle ] ) ? $styles->registered[ $handle ] : null;
+		if ( ! $obj || ! $obj->src || in_array( $handle, SPEEDLAB_ASSET_EXCLUDE, true ) ) {
+			continue;
+		}
+		$media = $obj->args ? $obj->args : 'all';
+		if ( ! in_array( $media, array( 'all', 'screen' ), true ) || ! empty( $obj->extra['conditional'] ) || ! empty( $obj->extra['alt'] ) || ! empty( $obj->extra['after'] ) ) {
+			continue;
+		}
+		$ok = true;
+		foreach ( (array) $obj->deps as $dep ) {   // every dependency must be combined too (or already printed)
+			if ( ! isset( $take[ $dep ] ) && ! in_array( $dep, $styles->done, true ) ) {
+				$ok = false;
+			}
+		}
+		$file = $ok ? speedlab_local_path( $obj->src ) : false;
+		if ( ! $file ) {
+			continue;
+		}
+		$code = file_get_contents( $file );
+		if ( false === $code || false !== stripos( $code, '@import' ) ) {
+			continue;
+		}
+		$take[ $handle ] = array( $file, $obj->src );
+	}
+	if ( count( $take ) < 2 ) {
+		return;
+	}
+	$minify = ${s._minifyCss ? 'true' : 'false'};
+	$key    = '';
+	foreach ( $take as $h => $f ) {
+		$key .= $h . '|' . $f[0] . '|' . filemtime( $f[0] ) . ';';
+	}
+	$name = 'combined-' . md5( $key . (int) $minify ) . '.css';
+	$url  = speedlab_cache_url( $name );
+	if ( ! $url ) {
+		$css = '';
+		foreach ( $take as $h => $f ) {
+			$code = speedlab_css_fix_urls( file_get_contents( $f[0] ), $f[1] );
+			$css .= '/* ' . $h . ' */' . "\n" . ( $minify ? speedlab_minify_css( $code ) : $code ) . "\n";
+		}
+		$url = speedlab_cache_write( $name, $css );
+	}
+	if ( ! $url ) {
+		return;
+	}
+	wp_register_style( 'speedlab-combined', $url, array(), null );
+	foreach ( array_keys( $take ) as $h ) {
+		$styles->done[] = $h;            // printed through the combined file
+		wp_dequeue_style( $h );
+	}
+	array_unshift( $styles->queue, 'speedlab-combined' ); // keep it first so the cascade order stays the same
+}, 1 );`;
+    case 'combine_js':
+      return String.raw`// ---- Combine JavaScript files (footer) ----------------------------------------------------------
+add_action( 'wp_print_footer_scripts', function () {
+	if ( is_admin() || is_customize_preview() ) {
+		return;
+	}
+	$scripts = wp_scripts();
+	$take    = array();
+	$data    = '';
+	foreach ( (array) $scripts->in_footer as $handle ) {
+		$obj = isset( $scripts->registered[ $handle ] ) ? $scripts->registered[ $handle ] : null;
+		if ( ! $obj || ! $obj->src || in_array( $handle, $scripts->done, true ) || in_array( $handle, SPEEDLAB_ASSET_EXCLUDE, true ) ) {
+			continue;
+		}
+		if ( ! empty( $obj->extra['before'] ) || ! empty( $obj->extra['after'] ) || ! empty( $obj->extra['conditional'] ) || 'async' === $scripts->get_data( $handle, 'strategy' ) ) {
+			continue;
+		}
+		$ok = true;
+		foreach ( (array) $obj->deps as $dep ) {   // dependencies must be combined too or already printed
+			if ( ! isset( $take[ $dep ] ) && ! in_array( $dep, $scripts->done, true ) ) {
+				$ok = false;
+			}
+		}
+		$file = $ok ? speedlab_local_path( $obj->src ) : false;
+		if ( ! $file ) {
+			continue;
+		}
+		$take[ $handle ] = $file;
+		if ( ! empty( $obj->extra['data'] ) ) {
+			$data .= $obj->extra['data'] . "\n";   // wp_localize_script() data, printed before the bundle
+		}
+	}
+	if ( count( $take ) < 2 ) {
+		return;
+	}
+	$minify = ${s._minifyJs ? 'true' : 'false'};
+	$key    = '';
+	foreach ( $take as $h => $f ) {
+		$key .= $h . '|' . $f . '|' . filemtime( $f ) . ';';
+	}
+	$name = 'combined-' . md5( $key . (int) $minify ) . '.js';
+	$url  = speedlab_cache_url( $name );
+	if ( ! $url ) {
+		$js = '';
+		foreach ( $take as $h => $f ) {
+			$code = file_get_contents( $f );
+			$js  .= '/* ' . $h . ' */' . "\n" . ( $minify ? speedlab_minify_js( $code ) : $code ) . "\n;\n";
+		}
+		$url = speedlab_cache_write( $name, $js );
+	}
+	if ( ! $url ) {
+		return;
+	}
+	wp_register_script( 'speedlab-combined-js', $url, array(), null, true );
+	if ( '' !== $data ) {
+		$scripts->add_data( 'speedlab-combined-js', 'data', $data );
+	}
+	$scripts->in_footer = array_values( array_diff( $scripts->in_footer, array_keys( $take ) ) );
+	array_unshift( $scripts->in_footer, 'speedlab-combined-js' );
+	foreach ( array_keys( $take ) as $h ) {
+		$scripts->done[] = $h;           // printed through the combined file
+	}
+}, 1 );`;
     case 'async_css':
       return `// ---- Load selected stylesheets asynchronously ------------------------------------
 define( 'SPEEDLAB_ASYNC_CSS', ${phpArray(clean(s.asyncCss))} );
@@ -319,6 +598,10 @@ export function buildWpPlugin(selected, settings = {}, context = {}) {
   if (cache && keys.some((k) => ['minify_html', 'defer_js', 'delay_js', 'lazy_images', 'async_css'].includes(k))) {
     warnings.push(`${cache} is active on this site. Turn OFF the same features in ${cache} (minify, defer/delay JS, lazy load, async CSS) or leave them off here – running both causes double processing and can break pages.`);
   }
+  if (cache && keys.some((k) => ASSET_KEYS.includes(k))) {
+    warnings.push(`${cache} also minifies/combines CSS and JS. Use only one of them – turn these options off in ${cache} or leave them off here.`);
+  }
+  if (keys.includes('combine_css') || keys.includes('combine_js')) warnings.push('After enabling Combine CSS/JS, check the design, menus, sliders and forms. If something breaks, add its handle to "Never minify or combine" and clear the page cache.');
   if (keys.includes('defer_js') && keys.includes('delay_js')) warnings.push('Defer + Delay together is fine, but test forms, sliders and menus that depend on delayed scripts.');
   for (const f of WP_FEATURES.filter((x) => keys.includes(x.key) && x.needs)) {
     const v = s[f.needs];
@@ -343,7 +626,7 @@ export function buildWpPlugin(selected, settings = {}, context = {}) {
 
 defined( 'ABSPATH' ) || exit;
 
-${keys.map((k) => block(k, s)).join('\n\n')}
+${keys.some((k) => ASSET_KEYS.includes(k)) ? `${assetHelpers(s)}\n\n` : ''}${keys.map((k) => block(k, { ...s, _minifyCss: keys.includes('minify_css'), _minifyJs: keys.includes('minify_js') })).join('\n\n')}
 `;
 
   const readme = `=== ${name} ===

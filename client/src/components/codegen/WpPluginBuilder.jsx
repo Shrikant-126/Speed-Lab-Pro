@@ -116,6 +116,13 @@ export default function WpPluginBuilder({ report }) {
               </div>
             </>
           )}
+          {['minify_css', 'combine_css', 'minify_js', 'combine_js'].some((k) => selected.has(k)) && (
+            <div>
+              <span className="label">Never minify or combine these handles (one per line)</span>
+              <textarea className="input h-24 font-mono text-xs" placeholder={'admin-bar\nelementor-frontend'} value={(s.assetExclude || []).join('\n')} onChange={(e) => set('assetExclude', lines(e.target.value))} />
+              <p className="mt-1 text-xs text-slate-500">If a page breaks after enabling Minify/Combine, add the stylesheet or script handle here (the id of its &lt;link&gt;/&lt;script&gt; tag without “-css” / “-js”).</p>
+            </div>
+          )}
           {selected.has('async_css') && (
             <div>
               <span className="label">Style handles to load async (one per line)</span>

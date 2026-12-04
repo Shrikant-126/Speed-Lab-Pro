@@ -237,7 +237,7 @@ export const DOCS = [
                 ['Platform optimizer', 'Theme-specific placement for Shopify (Dawn, Prestige…) or WordPress (Elementor, Divi… + cache plugin), or JavaScript framework fixes (React, Next.js…).'],
                 ['Hosting & plugins', 'Detects your hosting from the server response headers and recommends the matching cache/CDN settings and plugins.'],
                 ['Delay / lazy scripts', 'Enter GTM/GA4/Pixel/chat/maps IDs and when each should load; get one <script> block per script plus HTML, JavaScript (.js file), WordPress or Shopify code.'],
-                ['WordPress plugin', 'Builds a small WordPress plugin (ZIP) with the chosen optimisations (LCP priority, lazy loading, delayed scripts…). Hidden for Shopify sites.'],
+                ['WordPress plugin', 'Builds a small WordPress plugin (ZIP) with the chosen optimisations: lazy loading, LCP priority, defer/delay JS, Minify CSS, Minify JS (safe mode), Combine CSS (head) and Combine JS (footer), HTML minify and cleanup. Optimised files are cached in wp-content/uploads/speedlab-cache and removed when the plugin is deactivated; a “Never minify or combine” list excludes handles that break. Hidden for Shopify sites.'],
                 ['Upload project', 'Upload a .zip, files or a whole folder (HTML, Liquid, PHP, CSS, JS, images). SpeedLab proposes changes (minified CSS/JS, optimised images, markup fixes); you approve them and download the optimised project. Uploaded code is never executed.'],
               ],
             },
