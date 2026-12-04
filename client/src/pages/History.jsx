@@ -35,12 +35,33 @@ function Comparison({ data, onClose }) {
   const weightChart = c.weights.filter((w) => ['image', 'js', 'css', 'total'].includes(w.key)).map((w) => ({ name: WEIGHT_LABEL[w.key], Before: w.before ? Math.round(w.before / 1024) : 0, After: w.after ? Math.round(w.after / 1024) : 0 }));
   return (
     <Card>
-      <CardHeader icon={GitCompare} title="Before / after comparison" subtitle={`${new Date(a.createdAt).toLocaleString()} → ${new Date(b.createdAt).toLocaleString()}`} actions={<Button size="sm" variant="ghost" icon={X} onClick={onClose}>Close</Button>} />
+      <CardHeader icon={GitCompare} title="Before / after comparison" subtitle={a.finalUrl === b.finalUrl ? shortUrl(a.finalUrl, 70) : `${shortUrl(a.finalUrl, 40)} vs ${shortUrl(b.finalUrl, 40)}`} actions={<Button size="sm" variant="ghost" icon={X} onClick={onClose}>Close</Button>} />
       <div className="space-y-6 p-5">
+        <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+          {[['Before', a, c.scores[0]?.before], null, ['After', b, c.scores[0]?.after]].map((side, i) =>
+            side ? (
+              <div key={side[0]} className="rounded-xl border border-slate-200 p-3 dark:border-white/10">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{side[0]}</p>
+                <p className="mt-1 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+                  {side[1].strategy === 'desktop' ? <Monitor size={16} /> : <Smartphone size={16} />}
+                  <span className="capitalize">{side[1].strategy}</span>
+                  <span className="text-sm font-normal text-slate-500">· performance <b style={{ color: RATING_COLOR[scoreRating(side[2])] }}>{side[2] ?? '—'}</b></span>
+                </p>
+                <p className="text-xs text-slate-500">{new Date(side[1].createdAt).toLocaleString()}</p>
+              </div>
+            ) : (
+              <div key="arrow" className="hidden items-center justify-center text-xl text-slate-400 sm:flex">→</div>
+            ),
+          )}
+        </div>
+        {!c.sameStrategy && (
+          <Notice tone="warn">
+            You are comparing <b className="capitalize">{a.strategy}</b> with <b className="capitalize">{b.strategy}</b>. Mobile and desktop are tested differently, so this is not a fair before/after – select two scans of the same device.
+          </Notice>
+        )}
         <Notice>
           All values below are <strong>measured</strong> results from the two scans. Lab metrics vary between runs (network, server load), so small differences may be noise.
           {!c.sameUrl && ' Note: the scans are for different URLs.'}
-          {!c.sameStrategy && ' Note: the scans use different devices (mobile vs desktop).'}
         </Notice>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {c.scores.map((s) => (
@@ -187,7 +208,29 @@ export default function History() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSite]);
 
-  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s.slice(-1), id]));
+  const toggle = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const pageIds = (rows || []).map((r) => r.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+  const someOnPage = pageIds.some((id) => selected.includes(id));
+  const toggleAll = () => setSelected((s) => (allOnPage ? s.filter((id) => !pageIds.includes(id)) : [...new Set([...s, ...pageIds])]));
+  const [deleting, setDeleting] = useState(false);
+  const removeSelected = async () => {
+    if (!selected.length || !window.confirm(`Delete ${selected.length} selected scan${selected.length === 1 ? '' : 's'} permanently?`)) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      for (const id of selected) await api(`/scans/${id}`, { method: 'DELETE' });
+      setSelected([]);
+      load();
+    } catch (e) {
+      setError(e.message);
+      load();
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const selectedRows = (rows || []).filter((r) => selected.includes(r.id));
+  const mixedDevices = selectedRows.length === 2 && selectedRows[0].strategy !== selectedRows[1].strategy;
   const open = async (id) => {
     setOpening(id);
     try {
@@ -275,6 +318,25 @@ export default function History() {
             </>
           )}
         </div>
+        {selected.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-brand-400/[0.06] px-4 py-2.5 text-sm dark:border-slate-800">
+            <span className="font-semibold text-slate-800 dark:text-slate-100">{selected.length} selected</span>
+            {selected.length === 2 ? (
+              mixedDevices ? (
+                <span className="text-xs text-amber-600 dark:text-amber-400">Mobile vs desktop – pick two scans of the same device for a fair comparison</span>
+              ) : (
+                <span className="text-xs text-slate-500">Ready to compare</span>
+              )
+            ) : (
+              <span className="text-xs text-slate-500">Select exactly 2 scans to compare</span>
+            )}
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Button size="sm" icon={GitCompare} disabled={selected.length !== 2} loading={comparing} onClick={runCompare}>Compare</Button>
+              <Button size="sm" variant="danger-outline" icon={Trash2} loading={deleting} onClick={removeSelected}>Delete selected</Button>
+              <Button size="sm" variant="ghost" icon={X} onClick={() => setSelected([])}>Clear selection</Button>
+            </div>
+          </div>
+        )}
         {error && <div className="p-4"><ErrorState message={error} onRetry={load} /></div>}
         {rows === null && !error ? (
           <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>
@@ -284,12 +346,23 @@ export default function History() {
           <div className="overflow-x-auto">
             <table className="table min-w-[900px]">
               <thead>
-                <tr><th /><th>URL</th><th>Device</th><th>Date</th><th className="text-right">Perf.</th><th className="text-right">LCP</th><th className="text-right">CLS</th><th className="text-right">TBT</th><th className="text-right">Weight</th><th className="text-right">Issues</th><th /></tr>
+                <tr>
+                  <th className="w-8">
+                    <input
+                      type="checkbox"
+                      checked={allOnPage}
+                      ref={(el) => { if (el) el.indeterminate = !allOnPage && someOnPage; }}
+                      onChange={toggleAll}
+                      aria-label={allOnPage ? 'Clear selection on this page' : 'Select all scans on this page'}
+                      title={allOnPage ? 'Clear selection on this page' : 'Select all on this page'}
+                    />
+                  </th>
+                  <th>URL</th><th>Device</th><th>Date</th><th className="text-right">Perf.</th><th className="text-right">LCP</th><th className="text-right">CLS</th><th className="text-right">TBT</th><th className="text-right">Weight</th><th className="text-right">Issues</th><th /></tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className={cx(selected.includes(r.id) && 'bg-brand-50/60 dark:bg-brand-500/5')}>
-                    <td><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label="Select for comparison" /></td>
+                    <td><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label="Select scan" /></td>
                     <td className="max-w-[260px]"><p className="truncate font-medium" title={r.final_url || r.url}>{shortUrl(r.final_url || r.url, 50)}</p>{r.platform && <p className="text-xs text-slate-500">{r.platform}</p>}</td>
                     <td>{r.strategy === 'mobile' ? <Smartphone size={15} /> : <Monitor size={15} />}</td>
                     <td className="whitespace-nowrap text-xs text-slate-500">{new Date(r.created_at).toLocaleString()}</td>

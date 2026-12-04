@@ -248,7 +248,7 @@ export const DOCS = [
       {
         id: 'p-history', title: 'Scan History', path: '/history', summary: "All saved scans; compare two scans before and after a fix.",
         blocks: [
-          { p: 'All saved scans. Select two scans of the same URL to compare before/after: scores, metrics and page weight with the change in % – use it after you deploy fixes.' },
+          { p: 'All saved scans. Tick scans (or use the header checkbox to select all on the page) – the selection bar offers Compare (exactly 2), Delete selected and Clear selection. The comparison shows which scan is Before and which is After, with its device (Mobile / Desktop), date and performance score, and warns when mobile is compared with desktop.' },
           { p: 'By default the list shows only the website selected in the header (e.g. relevancerecovery.com, with or without www). Choose a project, click a project’s history icon, or type a URL to switch website; “Show all websites” lists every scan. Website projects are shown at the top (also on the Projects page).' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
         ],
@@ -304,6 +304,7 @@ export const DOCS = [
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
             ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads and broken-link checks per hour.'],
+            ['Usage counters (header)', 'Supabase → SQL Editor: run supabase/migrations/20261204_site_visits.sql once', 'Shows registered users, unique visitors and visits (one per browser session, no IP or personal data). Until the SQL is run, visits show “—”.'],
           ],
         },
       },

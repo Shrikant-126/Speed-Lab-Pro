@@ -2,12 +2,13 @@ import { useState, useEffect, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import {
   LayoutDashboard, ScanSearch, Activity, Target, Image, Video, Palette, FileCode2, Network, Puzzle,
-  Lightbulb, Code2, History, FileText, Settings, SearchCheck, FolderKanban, Menu, X, Sun, Moon, Monitor, Smartphone, Zap, Loader2, LogIn, LogOut,
+  Lightbulb, Code2, History, FileText, Settings, SearchCheck, FolderKanban, Users, Eye, MousePointerClick, Menu, X, Sun, Moon, Monitor, Smartphone, Zap, Loader2, LogIn, LogOut,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext.jsx';
 import { cx, PageSkeleton } from './ui.jsx';
 import { getSupabase } from '../lib/supabase.js';
 import { InstallAppButton } from './InstallApp.jsx';
+import { recordVisit, useSiteStats } from '../lib/stats.js';
 
 export const NAV_GROUPS = [
   {
@@ -126,6 +127,25 @@ function ScanIndicator() {
   );
 }
 
+const fmtCount = (n) => (n == null ? '—' : n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString());
+
+/** Header counter: registered users · unique visitors · visits (signed-in users only). */
+function SiteStats() {
+  const { user, supabaseEnabled } = useApp();
+  const st = useSiteStats(!!user || !supabaseEnabled);
+  if (!st) return null;
+  const title = st.tracking
+    ? `${st.users ?? '—'} registered users · ${st.visitors} unique visitors (${st.visitorsToday} today) · ${st.visits} visits (${st.visitsToday} today)`
+    : `${st.users ?? '—'} registered users · visit counting is not set up yet (run supabase/migrations/20261204_site_visits.sql in Supabase)`;
+  return (
+    <div className="hidden items-center gap-3 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1 text-xs text-slate-600 md:flex dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-300" title={title}>
+      <span className="inline-flex items-center gap-1"><Users size={13} className="text-brand-600 dark:text-brand-400" /><b className="tabular-nums">{fmtCount(st.users)}</b> users</span>
+      <span className="inline-flex items-center gap-1"><Eye size={13} className="text-sky-500" /><b className="tabular-nums">{fmtCount(st.visitors)}</b> visitors</span>
+      <span className="inline-flex items-center gap-1"><MousePointerClick size={13} className="text-amber-500" /><b className="tabular-nums">{fmtCount(st.visits)}</b> visits</span>
+    </div>
+  );
+}
+
 function Account() {
   const { supabaseEnabled, user } = useApp();
   if (!supabaseEnabled) return null;
@@ -151,8 +171,11 @@ function Account() {
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
-  const { report } = useApp();
+  const { report, authReady } = useApp();
   useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (authReady) recordVisit();
+  }, [authReady]);
 
   const sidebar = (
     <nav className="flex h-full flex-col">
@@ -244,6 +267,7 @@ export default function Layout() {
             )}
           </div>
           <ScanIndicator />
+          <SiteStats />
           <InstallAppButton />
           <DeviceSwitch />
           <Account />
