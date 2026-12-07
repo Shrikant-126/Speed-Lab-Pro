@@ -1,5 +1,6 @@
 // Visual load: the final Lighthouse screenshot in a device frame, and the filmstrip of frames
 // captured while the page loaded, with FCP / LCP marked. Works for mobile and desktop reports.
+import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { Film, Smartphone, Monitor, X } from 'lucide-react';
 import { Card, CardHeader, Tabs, cx } from './ui.jsx';
@@ -52,8 +53,15 @@ function Lightbox({ frame, label, onClose }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-label={label}>
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-label={label}>
       <div className="relative max-h-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} className="absolute -right-2 -top-10 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label="Close">
           <X size={16} />
@@ -61,7 +69,8 @@ function Lightbox({ frame, label, onClose }) {
         <img src={frame.data} alt={label} className="max-h-[80vh] w-auto rounded-xl shadow-2xl" />
         <p className="mt-2 text-center text-sm text-white/80">{label}</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

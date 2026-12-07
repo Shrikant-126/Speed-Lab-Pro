@@ -1,5 +1,6 @@
 // "Why is this metric slow?" – per metric, the elements/resources Lighthouse blamed, cropped out
 // of the Lighthouse screenshot with the element outlined, plus the cause and the fix.
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Stethoscope, Wrench, X, ImageOff, FileCode2 } from 'lucide-react';
@@ -60,8 +61,15 @@ function Zoom({ shot, item, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   const w = Math.min(window.innerWidth - 48, 900);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true">
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true">
       <div className="relative max-h-full overflow-auto rounded-2xl bg-[#0d1416] p-4" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label="Close">
           <X size={16} />
@@ -69,7 +77,8 @@ function Zoom({ shot, item, onClose }) {
         <p className="mb-3 pr-10 text-sm font-medium text-white">{item.title}</p>
         <ElementShot shot={shot} rect={item.element.rect} maxW={w} maxH={window.innerHeight * 0.7} pad={160} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
