@@ -304,7 +304,6 @@ export const DOCS = [
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
             ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads and broken-link checks per hour.'],
-            ['Usage counters (header)', 'Supabase → SQL Editor: run supabase/migrations/20261204_site_visits.sql once', 'Shows registered users, unique visitors and visits (one per browser session, no IP or personal data). Until the SQL is run, visits show “—”.'],
           ],
         },
       },
