@@ -3,7 +3,10 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Stethoscope, Wrench, X, ImageOff, FileCode2 } from 'lucide-react';
+import { Stethoscope, Wrench, X, ImageOff, FileCode2, ChevronDown, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import CodeBlock from './CodeBlock.jsx';
+import { fixGuide } from '../lib/fixGuides.js';
 import { METRICS, rateMetric } from '@speedlab/shared/thresholds';
 import { formatMetric, shortUrl } from '@speedlab/shared/format';
 import { Card, CardHeader, Tabs, RatingBadge, Notice, Badge, cx } from './ui.jsx';
@@ -82,8 +85,10 @@ function Zoom({ shot, item, onClose }) {
   );
 }
 
-function Culprit({ item, shot, index }) {
+function Culprit({ item, shot, index, metric, platform }) {
   const [zoom, setZoom] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+  const guide = fixGuide(item, metric, platform);
   const isElement = !!item.element;
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-slate-200 p-4 dark:border-white/[0.08] sm:flex-row">
@@ -117,6 +122,26 @@ function Culprit({ item, shot, index }) {
           <Wrench size={15} className="mt-0.5 shrink-0 text-brand-600 dark:text-brand-300" />
           <span>{item.fix}</span>
         </p>
+        {guide && (
+          <div className="mt-2">
+            <button type="button" onClick={() => setHowOpen((v) => !v)} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300" aria-expanded={howOpen}>
+              <ChevronDown size={15} className={cx('transition', howOpen && 'rotate-180')} /> {howOpen ? 'Hide steps' : 'How to do it'}
+            </button>
+            {howOpen && (
+              <div className="mt-2 space-y-3 rounded-xl border border-slate-200 p-3 dark:border-white/10">
+                <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700 dark:text-slate-200">
+                  {guide.steps.map((st) => <li key={st}>{st}</li>)}
+                </ol>
+                {guide.code.map((c) => <CodeBlock key={c.title} code={c.code} language={c.language} title={c.title} tone={c.title === 'After' ? 'after' : c.title === 'Before' ? 'before' : undefined} maxHeight={260} />)}
+                {guide.links.length > 0 && (
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    {guide.links.map((l) => <Link key={l.to} to={l.to} className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300">{l.label} <ArrowRight size={12} /></Link>)}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       {zoom && <Zoom shot={shot} item={item} onClose={() => setZoom(false)} />}
     </li>
@@ -191,7 +216,7 @@ export default function MetricDiagnosis({ report }) {
         {m.items.length ? (
           <ol className="space-y-3">
             {m.items.map((item, i) => (
-              <Culprit key={`${item.title}-${i}`} item={item} shot={d.screenshot} index={i} />
+              <Culprit key={`${item.title}-${i}`} item={item} shot={d.screenshot} index={i} metric={tab} platform={report.platform?.name || null} />
             ))}
           </ol>
         ) : (

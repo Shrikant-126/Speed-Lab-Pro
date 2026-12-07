@@ -126,6 +126,7 @@ export const DOCS = [
         blocks: [
           { p: 'Lab values (one simulated Lighthouse load) next to field values (75th percentile of real Chrome users, last 28 days). Google uses field data for ranking.' },
           { p: '“Why is each metric slow?” has a tab per metric – CLS, LCP, INP/TBT, FCP, TTFB – listing the exact elements or files Lighthouse blamed, cut out of the page screenshot, with the cause and the fix.' },
+          { p: 'Each culprit has a “How to do it” button with step-by-step instructions and copy-ready code for your platform (WordPress: plugin settings + functions.php; Shopify: theme.liquid before/after; otherwise HTML), filled with the real file name, plus links to the right SpeedLab tool.' },
           { example: 'Example: CLS tab shows a banner image outlined in red with “Image without width/height – add width and height attributes”.' },
         ],
       },
