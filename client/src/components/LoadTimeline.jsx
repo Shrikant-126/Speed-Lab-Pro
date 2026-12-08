@@ -42,7 +42,95 @@ function Bar({ start, width, color, label, title, max, h = 'h-6', textDark = tru
   );
 }
 
+/** One wide band; label inside when it fits, otherwise just after the band. */
+function Band({ start, end, color, label, max, h = 40, dark = true, title, narrowLabel = 'after' }) {
+  if (end == null || start == null || end <= start) return null;
+  const l = (start / max) * 100;
+  const w = Math.max(0.6, ((end - start) / max) * 100);
+  const inside = w >= 16;
+  return (
+    <>
+      <div
+        className={cx('absolute top-0 flex items-center justify-center overflow-hidden px-2 text-center font-medium uppercase italic tracking-wide', dark ? 'text-slate-900' : 'text-white')}
+        style={{ left: `${l}%`, width: `${w}%`, height: h, background: color, fontSize: h >= 40 ? 15 : 12 }}
+        title={title || label}
+      >
+        {inside && <span className="truncate">{label}</span>}
+      </div>
+      {!inside && narrowLabel === 'after' && (
+        <span className="absolute whitespace-nowrap text-[11px] font-semibold uppercase italic tracking-wide text-slate-600 dark:text-slate-300" style={{ left: `calc(${l + w}% + 6px)`, top: h / 2 - 8 }}>
+          {label}
+        </span>
+      )}
+      {!inside && narrowLabel === 'below' && (
+        <span className="absolute z-20 whitespace-nowrap rounded bg-[#8a8a8a] px-1 text-[10px] font-semibold uppercase italic tracking-wide text-white" style={{ left: `${l}%`, top: h - 4 }}>
+          {label}
+        </span>
+      )}
+      {!inside && narrowLabel === 'above' && (
+        <span className="absolute -top-4 whitespace-nowrap text-[10px] font-semibold uppercase italic tracking-wide text-slate-600 dark:text-slate-300" style={{ left: `${l}%` }}>
+          {label}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Big overview: HTML download → parsing paused → parsing, with CSS / script download + execution / images / fonts below. */
+function OverviewDiagram({ data }) {
+  const { doc, docEnd, blockEnd, fcp, lcp, lanes } = data;
+  const lane = (k) => lanes.find((l) => l.key === k);
+  const span = (l) => (l && l.list.length ? [Math.min(...l.list.map((r) => r.startMs)), Math.max(...l.list.map((r) => r.startMs + r.durationMs))] : null);
+  const css = span(lane('css'));
+  const js = span(lane('js'));
+  const img = span(lane('image'));
+  const font = span(lane('font'));
+  const execMs = lane('js')?.execMs || 0;
+  const exec = js && execMs ? [js[1], js[1] + execMs] : null;
+  const parseEnd = Math.max(fcp ?? 0, blockEnd, exec ? exec[1] : 0);
+  const max = Math.max(1, docEnd, parseEnd, css?.[1] || 0, js?.[1] || 0, img?.[1] || 0, font?.[1] || 0, lcp || 0) * 1.03;
+  const ticks = Array.from({ length: 6 }, (_, i) => (max / 5) * i);
+  const dur = (a) => (a ? sec(a[1] - a[0]) : '');
+  const rows = [
+    css && { key: 'css', bands: [{ s: css, color: C.css, label: `CSS download · ${dur(css)}` }] },
+    js && { key: 'js', bands: [{ s: js, color: C.download, label: `Script download · ${dur(js)}` }, exec && { s: exec, color: C.exec, label: `Script execution · ${sec(execMs)}` }].filter(Boolean) },
+    img && { key: 'img', bands: [{ s: img, color: C.image, label: `Images · ${dur(img)}` }] },
+    font && { key: 'font', bands: [{ s: font, color: C.font, label: `Fonts · ${dur(font)}` }] },
+  ].filter(Boolean);
+  const height = 44 + 8 + rows.length * 38;
+  const line = (ms, label, color) =>
+    typeof ms === 'number' ? (
+      <div className="pointer-events-none absolute z-10 border-l-2 border-dashed" style={{ left: `${(ms / max) * 100}%`, top: -18, height: height + 18, borderColor: color }}>
+        <span className="absolute -top-0.5 left-1 whitespace-nowrap text-[10px] font-bold" style={{ color }}>{label} {sec(ms)}</span>
+      </div>
+    ) : null;
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[680px] px-1 pt-8">
+        <div className="relative" style={{ height }}>
+          {line(fcp, 'FCP', '#16a34a')}
+          {line(lcp, 'LCP', '#dc2626')}
+          <div className="absolute inset-x-0 top-0" style={{ height: 44 }}>
+            {doc && <Band start={doc.startMs} end={docEnd} color={C.html} label={`HTML download · ${sec(doc.durationMs)}`} max={max} h={44} narrowLabel="above" title={`HTML download · ${sec(doc.durationMs)}`} />}
+            <Band start={docEnd} end={blockEnd} color={C.paused} label={`Parsing paused · ${sec(blockEnd - docEnd)}`} max={max} h={44} narrowLabel="below" title={`Rendering paused ${sec(blockEnd - docEnd)} – waiting for render-blocking CSS/JS`} />
+            <Band start={blockEnd} end={parseEnd} color={C.html} label="HTML parsing" max={max} h={44} title="HTML parsing / rendering continues" />
+          </div>
+          {rows.map((r, i) => (
+            <div key={r.key} className="absolute inset-x-0" style={{ top: 52 + i * 38, height: 32 }}>
+              {r.bands.map((b) => <Band key={b.label} start={b.s[0]} end={b.s[1]} color={b.color} label={b.label} max={max} h={32} />)}
+            </div>
+          ))}
+        </div>
+        <div className="relative mt-2 h-4 text-[10px] text-slate-400">
+          {ticks.map((t, i) => <span key={t} className={cx('absolute whitespace-nowrap', i === 0 ? '' : i === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2')} style={{ left: `${(t / max) * 100}%` }}>{sec(t)}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LoadTimeline({ report }) {
+  const [showFiles, setShowFiles] = useState(false);
   const [openLane, setOpenLane] = useState({});
   const data = useMemo(() => {
     const reqs = (report.resources?.requests || []).filter((r) => typeof r.startMs === 'number');
@@ -89,7 +177,7 @@ export default function LoadTimeline({ report }) {
   const marker = (ms, label, color) =>
     typeof ms === 'number' ? (
       <div className="pointer-events-none absolute inset-y-0 z-10 border-l-2 border-dashed" style={{ left: `${(ms / max) * 100}%`, borderColor: color }}>
-        <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap rounded px-1 text-[10px] font-bold" style={{ color }}>{label} {sec(ms)}</span>
+        {label && <span className="absolute -top-5 -translate-x-1/2 whitespace-nowrap rounded px-1 text-[10px] font-bold" style={{ color }}>{label} {sec(ms)}</span>}
       </div>
     ) : null;
 
@@ -120,6 +208,8 @@ export default function LoadTimeline({ report }) {
           ))}
         </div>
 
+        <OverviewDiagram data={data} />
+
         {/* legend */}
         <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
           {[['HTML download / parsing', C.html], ['Rendering paused (waiting for CSS/JS)', C.paused], ['CSS download', C.css], ['Script download', C.download], ['Script execution', C.exec], ['Image download', C.image], ['Font download', C.font]].map(([l, c]) => (
@@ -127,7 +217,12 @@ export default function LoadTimeline({ report }) {
           ))}
         </div>
 
+        <button type="button" onClick={() => setShowFiles((v) => !v)} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300" aria-expanded={showFiles}>
+          <ChevronDown size={15} className={cx('transition', showFiles && 'rotate-180')} /> {showFiles ? 'Hide per-file timeline' : 'Show per-file timeline'}
+        </button>
+
         {/* timeline */}
+        {showFiles && (
         <div className="overflow-x-auto">
           <div className="min-w-[720px]">
             <div className="relative ml-36 h-5 text-[10px] text-slate-400">
@@ -190,6 +285,7 @@ export default function LoadTimeline({ report }) {
             </div>
           </div>
         </div>
+        )}
         <p className="text-xs text-slate-500">
           Download times are measured by Lighthouse (simulated {report.strategy === 'desktop' ? 'desktop' : 'mobile 4G'} network). Script execution is each script’s measured CPU time, drawn right after its download – the exact moment the browser ran it can differ. “Rendering paused” lasts until the last render-blocking CSS/JS file has downloaded. Hover a bar for details.
         </p>

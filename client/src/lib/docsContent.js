@@ -180,7 +180,7 @@ export const DOCS = [
         id: 'p-network', title: 'Network Analysis', path: '/network', summary: "Server speed, redirects, compression, caching and CDN.",
         blocks: [
           { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall.' },
-          { p: 'Page load timeline: lanes like a browser loading diagram – HTML download, “Rendering paused” while render-blocking CSS/JS downloads, then rendering, with FCP/LCP markers; CSS, JavaScript (download + execution), image and font lanes; and totals per type (download time, size, JS execution, HTML/CSS parse time). Files marked BLOCKS delay the first paint.' },
+          { p: 'Page load timeline: a browser loading diagram – a wide HTML band (HTML download → HTML parsing paused while render-blocking CSS/JS loads → HTML parsing) with CSS download, script download + script execution, images and fonts bands below and FCP/LCP markers; totals per type (download time, size, JS execution, HTML/CSS parse time). “Show per-file timeline” lists every file; files marked BLOCKS delay the first paint.' },
           { example: 'Example: 2 redirects (http → https → www) add 400 ms → link directly to the final URL.' },
         ],
       },
