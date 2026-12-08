@@ -13,8 +13,8 @@ export const NAV_GROUPS = [
   {
     title: 'Dashboard',
     items: [
-      { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/analyzer', label: 'Website Analyzer', icon: ScanSearch },
+      { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
       { to: '/projects', label: 'Projects', icon: FolderKanban },
     ],
   },
