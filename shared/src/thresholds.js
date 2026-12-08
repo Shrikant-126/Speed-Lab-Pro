@@ -116,7 +116,7 @@ export const METRICS = {
   },
 };
 
-export const METRIC_ORDER = ['lcp', 'fcp', 'ttfb', 'cls', 'inp', 'tbt', 'si'];
+export const METRIC_ORDER = ['fcp', 'lcp', 'ttfb', 'cls', 'inp', 'tbt', 'si'];
 
 /** Rate a metric value: 'good' | 'needs-improvement' | 'poor' | 'unavailable'. */
 export function rateMetric(key, value) {

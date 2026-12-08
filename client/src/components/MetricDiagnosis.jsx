@@ -12,10 +12,10 @@ import { formatMetric, shortUrl } from '@speedlab/shared/format';
 import { Card, CardHeader, Tabs, RatingBadge, Notice, Badge, cx } from './ui.jsx';
 
 const TABS = [
-  { key: 'cls', field: 'cls', lab: 'cls', label: 'CLS' },
+  { key: 'fcp', field: 'fcp', lab: 'fcp', label: 'FCP' },
   { key: 'lcp', field: 'lcp', lab: 'lcp', label: 'LCP' },
   { key: 'tbt', field: 'inp', lab: 'tbt', label: 'INP / TBT' },
-  { key: 'fcp', field: 'fcp', lab: 'fcp', label: 'FCP' },
+  { key: 'cls', field: 'cls', lab: 'cls', label: 'CLS' },
   { key: 'ttfb', field: 'ttfb', lab: 'ttfb', label: 'TTFB' },
 ];
 const RANK = { poor: 0, 'needs-improvement': 1, good: 2, unavailable: 3 };

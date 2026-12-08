@@ -126,8 +126,8 @@ function Strip({ report }) {
         </ol>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
-        {typeof lcp === 'number' && <span>Largest Contentful Paint · <b className="text-slate-700 dark:text-slate-200">{sec(lcp)}</b></span>}
         {typeof fcp === 'number' && <span>First Contentful Paint · <b className="text-slate-700 dark:text-slate-200">{sec(fcp)}</b></span>}
+        {typeof lcp === 'number' && <span>Largest Contentful Paint · <b className="text-slate-700 dark:text-slate-200">{sec(lcp)}</b></span>}
         {typeof report.lab?.si?.value === 'number' && <span>Speed Index · <b className="text-slate-700 dark:text-slate-200">{sec(report.lab.si.value)}</b></span>}
         <span className="text-slate-400">Click a frame to enlarge</span>
       </div>

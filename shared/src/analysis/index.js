@@ -128,7 +128,7 @@ export function buildReport(input) {
 export function compareReports(a, b) {
   const delta = (x, y) => (typeof x === 'number' && typeof y === 'number' ? y - x : null);
   const pct = (x, y) => (typeof x === 'number' && typeof y === 'number' && x !== 0 ? ((y - x) / x) * 100 : null);
-  const metricKeys = ['lcp', 'fcp', 'ttfb', 'cls', 'tbt', 'si'];
+  const metricKeys = ['fcp', 'lcp', 'ttfb', 'cls', 'tbt', 'si'];
   const metrics = metricKeys.map((k) => ({
     key: k,
     before: a.lab?.[k]?.value ?? null,

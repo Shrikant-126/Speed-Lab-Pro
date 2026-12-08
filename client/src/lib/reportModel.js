@@ -10,8 +10,8 @@ export const RATING_TEXT = { good: 'Good', 'needs-improvement': 'Needs work', po
 export const PRIORITY_TEXT = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
 
 const MEANING = {
-  lcp: 'How fast the main content (the biggest image or text) appears.',
   fcp: 'How fast the first thing appears on the screen.',
+  lcp: 'How fast the main content (the biggest image or text) appears.',
   ttfb: 'How fast the server starts sending the page.',
   cls: 'How much the page jumps around while it loads.',
   inp: 'How fast the page reacts to taps and clicks (real visitors).',
@@ -66,7 +66,7 @@ export function buildReportModel(report, compare = null) {
     { key: 'seo', label: 'SEO', value: report.scores?.seo ?? null },
   ].map((s) => ({ ...s, rating: scoreRating(s.value) }));
 
-  const metrics = ['lcp', 'fcp', 'tbt', 'cls', 'si', 'ttfb', 'inp']
+  const metrics = ['fcp', 'lcp', 'tbt', 'cls', 'si', 'ttfb', 'inp']
     .map((k) => {
       const m = METRICS[k];
       if (!m) return null;

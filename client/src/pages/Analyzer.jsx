@@ -131,7 +131,7 @@ function ResultSummary({ report, baselineId, onRetest, scanning }) {
         <ScoreGauge score={s.seo} label="SEO" />
       </div>
       <div className="grid grid-cols-2 gap-3 border-t border-slate-100 p-5 text-sm sm:grid-cols-3 lg:grid-cols-6 dark:border-slate-800">
-        {['lcp', 'fcp', 'ttfb', 'cls', 'tbt', 'si'].map((k) => {
+        {['fcp', 'lcp', 'ttfb', 'cls', 'tbt', 'si'].map((k) => {
           const v = report.lab[k]?.value;
           const r = rateMetric(k, v);
           return (
@@ -407,7 +407,7 @@ export default function Analyzer() {
                     <td className="tabular-nums">{reports.desktop.scores[k] ?? '—'}</td>
                   </tr>
                 ))}
-                {['lcp', 'fcp', 'ttfb', 'cls', 'tbt', 'si'].map((k) => (
+                {['fcp', 'lcp', 'ttfb', 'cls', 'tbt', 'si'].map((k) => (
                   <tr key={k}>
                     <td className="uppercase">{k}</td>
                     <td className="tabular-nums">{formatMetric(k, reports.mobile.lab[k]?.value)}</td>
