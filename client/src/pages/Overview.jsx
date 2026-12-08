@@ -73,8 +73,8 @@ function Hero({ report }) {
           <h1 className="mt-1 truncate text-lg font-medium text-white/90" title={report.finalUrl}>{host(report.finalUrl)}</h1>
           <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-white/10 pt-5 sm:grid-cols-3">
             {[
-              ['FCP', 'fcp', <BigValue key="f" metric="fcp" value={report.lab.fcp?.value} className="text-3xl" />],
               ['LCP', 'lcp', <BigValue key="l" metric="lcp" value={report.lab.lcp?.value} className="text-3xl" />],
+              ['FCP', 'fcp', <BigValue key="f" metric="fcp" value={report.lab.fcp?.value} className="text-3xl" />],
               ['TBT', 'tbt', <BigValue key="t" metric="tbt" value={report.lab.tbt?.value} className="text-3xl" />],
               ['CLS', 'cls', <BigValue key="c" metric="cls" value={report.lab.cls?.value} className="text-3xl" />],
               ['Speed Index', 'si', <BigValue key="s" metric="si" value={report.lab.si?.value} className="text-3xl" />],
@@ -107,6 +107,11 @@ function Hero({ report }) {
                 <ScoreGauge score={s.performance} size={230} />
               </div>
               <p className="absolute inset-x-0 bottom-3 text-center text-xs font-medium uppercase tracking-[0.2em] text-white/55">Performance score</p>
+              <div className="mt-2 flex items-center justify-center gap-4 text-[11px] tabular-nums text-white/70" aria-label="Score ranges">
+                <span className="inline-flex items-center gap-1.5"><span className="h-0 w-0 border-x-[5px] border-b-[9px] border-x-transparent border-b-[#ff4e42]" />0–49</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 bg-[#ffa400]" />50–89</span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#0cce6b]" />90–100</span>
+              </div>
             </div>
             <DeviceShot report={report} className={report.strategy === 'desktop' ? 'w-full max-w-[300px]' : ''} />
           </div>

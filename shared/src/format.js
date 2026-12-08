@@ -17,6 +17,8 @@ export function formatMs(ms) {
 export function formatMetric(key, value) {
   if (value === null || value === undefined || Number.isNaN(value)) return 'Unavailable';
   if (key === 'cls') return value.toFixed(3);
+  // Like PageSpeed Insights: paint metrics always in seconds with one decimal (762 ms → 0.8 s).
+  if (key === 'lcp' || key === 'fcp' || key === 'si') return `${(value / 1000).toFixed(1)} s`;
   return formatMs(value);
 }
 

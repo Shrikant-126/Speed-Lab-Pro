@@ -100,7 +100,7 @@ export const DOCS = [
         blocks: [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
-          { p: 'Metric colours: green = good, yellow = needs improvement, red = poor (page weight: up to 1.6 MB green, up to 4 MB yellow). Click a metric to jump to its fix: FCP, LCP, TBT, CLS and INP open the matching “Why is each metric slow?” tab in Core Web Vitals, Speed Index opens Optimization Suggestions and Page weight opens Network Analysis.' },
+          { p: 'Metric colours: green = good, yellow = needs improvement, red = poor (page weight: up to 1.6 MB green, up to 4 MB yellow). Click a metric to jump to its fix: LCP, FCP, TBT, CLS and INP open the matching “Why is each metric slow?” tab in Core Web Vitals, Speed Index opens Optimization Suggestions and Page weight opens Network Analysis.' },
           { example: 'Example: score 65, LCP 2.93 s (orange), TBT 1.10 s (red) → the page shows content reasonably fast but JavaScript freezes it; start with the JavaScript Analyzer.' },
         ],
       },
@@ -218,7 +218,7 @@ export const DOCS = [
             table: {
               head: ['Inner tab', 'What it shows'],
               rows: [
-                ['PageSpeed view', 'Insights and Diagnostics exactly like PageSpeed Insights (red/orange/grey, “Est savings”). Click a row to see the affected files, images and elements (with screenshots), a plain “How to fix” and a link to the detailed page. Filter by FCP / LCP / TBT / CLS.'],
+                ['PageSpeed view', 'Insights and Diagnostics exactly like PageSpeed Insights (red/orange/grey, “Est savings”). Click a row to see the affected files, images and elements (with screenshots), a plain “How to fix” and a link to the detailed page. Filter by LCP / FCP / TBT / CLS.'],
                 ['Detailed issues', 'SpeedLab’s own issue list with priority, root cause, impact, savings and copy-ready code for your platform. Filter by priority, category, metric; sort by time or byte savings.'],
                 ['Saved', 'Recommendations you saved, with a status (open / in progress / done / dismissed) – a simple fix to-do list.'],
               ],

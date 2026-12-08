@@ -293,7 +293,7 @@ export function AuditRow({ a, shot, open, onToggle, platform = null }) {
   );
 }
 
-const METRIC_FILTERS = ['All', 'FCP', 'LCP', 'TBT', 'CLS'];
+const METRIC_FILTERS = ['All', 'LCP', 'FCP', 'TBT', 'CLS'];
 
 export default function PsiAudits({ report }) {
   const data = report.audits;
