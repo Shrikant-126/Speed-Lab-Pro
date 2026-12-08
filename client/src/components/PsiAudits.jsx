@@ -247,7 +247,11 @@ function RatingIcon({ rating }) {
   return <span className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-slate-400" aria-label="Informative" />;
 }
 
-export function AuditRow({ a, shot, open, onToggle }) {
+/** Drop platform-specific fix steps ("WordPress: …", "Shopify: …") that do not match the site. */
+const stepsFor = (steps, platform) =>
+  steps.filter((st) => (/^WordPress/i.test(st) ? platform === 'wordpress' : /^Shopify/i.test(st) ? platform === 'shopify' : true));
+
+export function AuditRow({ a, shot, open, onToggle, platform = null }) {
   const fix = fixFor(a.id);
   const tags = Object.keys(a.metricSavings || {});
   return (
@@ -276,7 +280,7 @@ export function AuditRow({ a, shot, open, onToggle }) {
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/30 dark:bg-emerald-500/10">
               <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-100"><Wrench size={15} /> How to fix</p>
               <ol className="list-decimal space-y-1 pl-5 text-sm text-emerald-900 dark:text-emerald-100">
-                {fix.steps.map((s) => <li key={s}>{s}</li>)}
+                {stepsFor(fix.steps, platform).map((s) => <li key={s}>{s}</li>)}
               </ol>
               <Link to={fix.to} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300">
                 {fix.label} <ArrowRight size={13} />
@@ -319,7 +323,7 @@ export default function PsiAudits({ report }) {
         return (
           <section key={g.key} className="card overflow-hidden">
             <h3 className="border-b border-slate-200 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-white/[0.08]">{g.title}</h3>
-            <ul>{list.map((a) => <AuditRow key={a.id} a={a} shot={shot} open={!!open[a.id]} onToggle={() => toggle(a.id)} />)}</ul>
+            <ul>{list.map((a) => <AuditRow key={a.id} a={a} shot={shot} open={!!open[a.id]} onToggle={() => toggle(a.id)} platform={report.platform?.name || null} />)}</ul>
           </section>
         );
       })}

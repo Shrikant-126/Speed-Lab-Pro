@@ -243,7 +243,7 @@ export const DOCS = [
               ],
             },
           },
-          { note: 'Only the tabs and code for the scanned site’s platform are shown: a Shopify store gets Shopify code, a WordPress site gets WordPress code. Unknown platforms show all tabs.' },
+          { note: 'Only the tabs and code for the scanned site’s platform are shown: a Shopify store gets Shopify code, a WordPress site gets WordPress code. Any other site (custom, React/Next.js, Wix… or platform not detected) gets no Shopify or WordPress tabs at all – only HTML / JavaScript code and no WordPress plugin builder.' },
         ],
       },
       {

@@ -86,7 +86,7 @@ const SHOPIFY_PLACEMENT = {
 
 function PlatformOptimizer({ report }) {
   const detected = report?.platform || {};
-  const [platform, setPlatform] = useState(detected.name === 'wordpress' ? 'wordpress' : detected.name === 'shopify' ? 'shopify' : detected.name === 'other' ? 'javascript' : 'shopify');
+  const [platform, setPlatform] = useState(detected.name === 'wordpress' ? 'wordpress' : detected.name === 'shopify' ? 'shopify' : report ? 'javascript' : 'shopify');
   const [framework, setFramework] = useState(() => detectFramework(report));
   const detectedTheme = SHOPIFY_THEMES.find((t) => (detected.knownTheme || detected.theme || '').toLowerCase().includes(t.toLowerCase()));
   const [theme, setTheme] = useState(detectedTheme || 'Dawn');
