@@ -144,7 +144,7 @@ export const DOCS = [
           { p: 'Tab “Scan results”:' },
           {
             list: [
-              'What to do – image by image: for each image whether to optimize it, the target size (e.g. resize 1361×768 → 1017×574 px), the target file size and KB saved. Tick images and press “Download” to get them resized and converted (WebP) as a ZIP.',
+              'What to do – image by image: for each image whether to optimize it, the target size (e.g. resize 1361×768 → 1017×574 px), the target file size and KB saved. Tick images and press “Download” to get them compressed / converted to WebP as a ZIP – they keep their original width and height unless you tick “Resize to recommended size”.',
               'Which images to preload: which single image to preload / give fetchpriority, which to load eagerly or lazily – with HTML and platform code.',
               'Images table: every image with format, size, intrinsic → rendered size, issues and priority. Click a row for details and code.',
             ],

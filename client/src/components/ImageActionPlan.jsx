@@ -14,11 +14,21 @@ function b64ToBytes(b64) {
   return out;
 }
 
-/** Convert one scanned image on the server at the recommended width; returns the smallest output. */
-async function optimizeOne(img, plan) {
+// Downloads keep the original dimensions unless the user opts in to resizing (remembered).
+const LS_RESIZE = 'speedlab:download-resize';
+const readResize = () => {
+  try {
+    return localStorage.getItem(LS_RESIZE) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** Convert one scanned image on the server (original size, or the recommended width when resize is on); returns the smallest output. */
+async function optimizeOne(img, plan, resize = false) {
   const { results } = await api('/images/convert-url', {
     method: 'POST',
-    body: { url: img.url, options: { formats: ['webp', 'original'], quality: { webp: 78, avif: 50, jpeg: 80, png: 100 }, widths: plan.targetWidth ? String(plan.targetWidth) : '' } },
+    body: { url: img.url, options: { formats: ['webp', 'original'], quality: { webp: 78, avif: 50, jpeg: 80, png: 100 }, widths: resize && plan.targetWidth ? String(plan.targetWidth) : '' } },
   });
   const r = results?.[0];
   if (!r || r.error) throw new Error(r?.error || 'Conversion failed');
@@ -49,7 +59,7 @@ function RowStatus({ st }) {
   );
 }
 
-function PlanRow({ img, plan, index, onConvert, onDetails, selectable, checked, onCheck, status }) {
+function PlanRow({ img, plan, index, onConvert, onDetails, selectable, checked, onCheck, status, resize }) {
   return (
     <li className={cx('rounded-xl border p-4', checked ? 'border-brand-400 bg-brand-400/[0.04]' : 'border-slate-200 dark:border-slate-700/70')}>
       <div className="flex flex-wrap items-start gap-3">
@@ -95,7 +105,7 @@ function PlanRow({ img, plan, index, onConvert, onDetails, selectable, checked, 
       </ol>
       <div className="mt-3 flex flex-wrap items-center gap-2 pl-16">
         {plan.verdict === 'optimize' && img.format !== 'svg' && (
-          <Button size="sm" icon={Wand2} onClick={() => onConvert(img.url, plan.targetWidth)}>{plan.targetWidth ? `Optimize now (resize to ${plan.targetWidth}px + WebP)` : 'Optimize this image now'}</Button>
+          <Button size="sm" icon={Wand2} onClick={() => onConvert(img.url, resize ? plan.targetWidth : null)}>{resize && plan.targetWidth ? `Optimize now (resize to ${plan.targetWidth}px + WebP)` : 'Optimize this image now'}</Button>
         )}
         <Button size="sm" variant="secondary" onClick={() => onDetails(img.url)}>Show code</Button>
         <RowStatus st={status} />
@@ -114,6 +124,15 @@ export default function ImageActionPlan({ items, totalBytes, onConvert, onDetail
   const [checked, setChecked] = useState(() => new Set());
   const [status, setStatus] = useState({});
   const [busy, setBusy] = useState(false);
+  const [resize, setResizeState] = useState(readResize);
+  const setResize = (on) => {
+    setResizeState(on);
+    try {
+      localStorage.setItem(LS_RESIZE, on ? '1' : '0');
+    } catch {
+      /* preference just won't be remembered */
+    }
+  };
   const [msg, setMsg] = useState(null);
   const selected = downloadable.filter((x) => checked.has(x.img.url));
   const allOn = downloadable.length > 0 && selected.length === downloadable.length;
@@ -132,7 +151,7 @@ export default function ImageActionPlan({ items, totalBytes, onConvert, onDetail
     for (const x of selected) {
       setStatus((s) => ({ ...s, [x.img.url]: { state: 'working' } }));
       try {
-        const file = await optimizeOne(x.img, x.plan);
+        const file = await optimizeOne(x.img, x.plan, resize);
         files.push({ x, file });
         setStatus((s) => ({ ...s, [x.img.url]: { state: 'done', file } }));
       } catch (e) {
@@ -191,7 +210,11 @@ export default function ImageActionPlan({ items, totalBytes, onConvert, onDetail
               <input type="checkbox" checked={allOn} onChange={(e) => setChecked(e.target.checked ? new Set(downloadable.map((x) => x.img.url)) : new Set())} className="h-4 w-4 accent-brand-500" />
               Select all ({downloadable.length})
             </label>
-            <span className="text-xs text-slate-500">{selected.length ? `${selected.length} selected · resized to the recommended size, WebP (or recompressed original if smaller)` : 'Tick images to download them optimized'}</span>
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300" title="Off: images keep their original width and height (only compressed / converted to WebP)">
+              <input type="checkbox" checked={resize} onChange={(e) => setResize(e.target.checked)} className="h-3.5 w-3.5 accent-brand-500" />
+              Resize to recommended size
+            </label>
+            <span className="text-xs text-slate-500">{selected.length ? `${selected.length} selected · ${resize ? 'resized to the recommended size' : 'original size'}, WebP (or recompressed original if smaller)` : 'Tick images to download them optimized'}</span>
             <Button size="sm" icon={busy ? Loader2 : Download} disabled={!selected.length || busy} onClick={downloadSelected} className={cx('ml-auto', busy && '[&_svg]:animate-spin')}>
               {busy ? 'Optimizing…' : selected.length > 1 ? `Download ${selected.length} as ZIP` : 'Download selected'}
             </Button>
@@ -212,6 +235,7 @@ export default function ImageActionPlan({ items, totalBytes, onConvert, onDetail
                 checked={checked.has(x.img.url)}
                 onCheck={(on) => setOne(x.img.url, on)}
                 status={status[x.img.url]}
+                resize={resize}
               />
             ))}
           </ol>
