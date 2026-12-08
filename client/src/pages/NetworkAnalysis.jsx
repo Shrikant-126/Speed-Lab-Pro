@@ -1,3 +1,4 @@
+import LoadTimeline from '../components/LoadTimeline.jsx';
 import { useMemo, useState } from 'react';
 import { Network, Server, ArrowRight } from 'lucide-react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts';
@@ -224,6 +225,7 @@ function Content({ report }) {
         </div>
       </Card>
 
+      <LoadTimeline report={report} />
       {report.resources?.requests?.length ? <Waterfall requests={report.resources.requests} /> : null}
 
       <div className="space-y-3">
