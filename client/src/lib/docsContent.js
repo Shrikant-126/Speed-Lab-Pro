@@ -177,6 +177,15 @@ export const DOCS = [
         ],
       },
       {
+        id: 'p-console', title: 'Console', path: '/console', summary: "JavaScript errors, missing files and browser warnings – with the fix for each.",
+        blocks: [
+          { p: 'Everything the browser reported while the page loaded: console errors, uncaught exceptions, failed or missing files (404/5xx), deprecated browser features and DevTools issues (mixed content, cookies, CSP). Identical messages from the same file are grouped.' },
+          { p: 'Each message shows the file and line, who added the file (plugin, theme, service), why it happens and how to fix it, plus a WordPress or Shopify tip when it applies. Filter by All, Errors, Warnings, Missing files or Browser issues.' },
+          { example: 'Example: “Uncaught ReferenceError: jQuery is not defined” at app.js:12 → jQuery was deferred/delayed → exclude jquery from defer/delay in the cache plugin.' },
+          { note: 'Only messages that appear during page load are collected; errors that need a click or scroll show up in F12 → Console on the live site.' },
+        ],
+      },
+      {
         id: 'p-network', title: 'Network Analysis', path: '/network', summary: "Server speed, redirects, compression, caching and CDN.",
         blocks: [
           { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall.' },

@@ -387,6 +387,18 @@ export async function inspectPage(url, strategy, { signal, timeoutMs = 60_000 } 
     await cdp.send('Performance.enable');
 
     const responses = [];
+    // Console errors / warnings and uncaught exceptions shown in DevTools for this page.
+    const consoleMessages = [];
+    page.on('console', (m) => {
+      const type = m.type();
+      if ((type !== 'error' && type !== 'warning') || consoleMessages.length >= 200) return;
+      const loc = typeof m.location === 'function' ? m.location() : {};
+      consoleMessages.push({ level: type === 'warning' ? 'warning' : 'error', source: 'console', text: String(m.text()).slice(0, 1000), url: loc.url || null, line: loc.lineNumber ?? null, column: loc.columnNumber ?? null });
+    });
+    page.on('pageerror', (e) => {
+      if (consoleMessages.length >= 200) return;
+      consoleMessages.push({ level: 'error', source: 'exception', text: String(e?.message || e).slice(0, 1000), stack: String(e?.stack || '').slice(0, 1500), url: null, line: null, column: null });
+    });
     const t0 = Date.now();
     page.on('requestfinished', async (req) => {
       try {
@@ -465,6 +477,7 @@ export async function inspectPage(url, strategy, { signal, timeoutMs = 60_000 } 
         JSEventListeners: cdpMetrics.JSEventListeners,
       },
       responses: responses.slice(0, 600),
+      consoleMessages,
       status: response.status(),
     };
   } finally {

@@ -7,6 +7,7 @@ import { EmptyState, Button, ErrorState } from './components/ui.jsx';
 const Overview = lazy(() => import('./pages/Overview.jsx'));
 const Analyzer = lazy(() => import('./pages/Analyzer.jsx'));
 const Projects = lazy(() => import('./pages/Projects.jsx'));
+const Console = lazy(() => import('./pages/Console.jsx'));
 const CoreWebVitals = lazy(() => import('./pages/CoreWebVitals.jsx'));
 const LcpAnalysis = lazy(() => import('./pages/LcpAnalysis.jsx'));
 const ImageOptimizer = lazy(() => import('./pages/ImageOptimizer.jsx'));
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="videos" element={<VideoOptimizer />} />
           <Route path="css" element={<CssAnalyzer />} />
           <Route path="javascript" element={<JsAnalyzer />} />
+          <Route path="console" element={<Console />} />
           <Route path="network" element={<NetworkAnalysis />} />
           <Route path="third-party" element={<ThirdParty />} />
           <Route path="seo" element={<SeoAnalyzer />} />
