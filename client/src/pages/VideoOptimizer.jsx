@@ -141,8 +141,15 @@ function VideosPage({ report }) {
   );
 }
 
+// Remember the last tab while moving between pages (the compressor keeps its videos too).
+let lastVideoTab = 'scan';
+
 export default function VideoOptimizer() {
-  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'compress' ? 'compress' : 'scan'));
+  const [tab, setTabState] = useState(() => (new URLSearchParams(window.location.search).get('tab') === 'compress' ? 'compress' : lastVideoTab));
+  const setTab = (t) => {
+    lastVideoTab = t;
+    setTabState(t);
+  };
   return (
     <div className="space-y-5">
       <Tabs tabs={[{ key: 'scan', label: 'Scan results' }, { key: 'compress', label: 'Compress video' }]} value={tab} onChange={setTab} />

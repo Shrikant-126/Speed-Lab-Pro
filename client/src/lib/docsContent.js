@@ -149,7 +149,7 @@ export const DOCS = [
               'Images table: every image with format, size, intrinsic → rendered size, issues and priority. Click a row for details and code.',
             ],
           },
-          { p: 'Tab “Convert & optimize”: convert any JPG/PNG/WebP/GIF to WebP, AVIF or compressed JPEG/PNG inside your browser, with responsive widths and ready <picture> markup.' },
+          { p: 'Tab “Convert & optimize”: convert any JPG/PNG/WebP/GIF to WebP, AVIF or compressed JPEG/PNG inside your browser, with responsive widths and ready <picture> markup. Each image has its own Convert button (Reconvert after you change quality, formats or widths) and “Convert all” converts every new or changed image at once. Images and settings stay while you visit other pages and are cleared only by Remove / Clear all or when you open a scan of a different website.' },
           { example: 'Example: georgetown-img2.webp 166 KB → resize to 1017 px + quality 75 → ≈30 KB, saves 136 KB (82%).' },
         ],
       },
@@ -157,7 +157,7 @@ export const DOCS = [
         id: 'p-video', title: 'Video Optimizer', path: '/videos', summary: "Video and embed problems, plus in-browser video compression.",
         blocks: [
           { p: 'Tab “Scan results”: HTML and background videos, autoplay, posters, preload settings, mobile downloads and YouTube/Vimeo embeds (with click-to-play facade code).' },
-          { p: 'Tab “Compress video”: compress a video in your browser (ffmpeg.wasm) – nothing is uploaded.' },
+          { p: 'Tab “Compress video”: add one or more videos and compress them in your browser (ffmpeg.wasm) – nothing is uploaded. Each video has its own Compress / Reconvert button, “Compress all” processes them one after another (with Cancel), and each result has Download, Poster and Preview & code. The list stays while you visit other pages until you remove it or open a scan of a different website.' },
           { example: 'Example: a 12 MB autoplay hero video → add a poster, preload="none" on mobile, compress to ~3 MB.' },
         ],
       },

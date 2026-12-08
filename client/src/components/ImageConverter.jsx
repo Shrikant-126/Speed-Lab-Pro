@@ -10,6 +10,10 @@ import { formatBytes } from '@speedlab/shared/format';
 import { api, downloadBlob } from '../lib/api.js';
 import { Card, CardHeader, Button, Badge, Notice, cx } from './ui.jsx';
 import CodeBlock from './CodeBlock.jsx';
+import { createToolStore, useResetOnSiteChange, useStoreValue } from '../lib/toolStore.js';
+
+// Files, results and settings survive page changes (cleared by Remove / Clear all or a scan of another site).
+const STORE = createToolStore({ items: [], busy: false, formats: ['webp', 'avif', 'original'], quality: { webp: 78, avif: 50, jpeg: 80 }, widths: '' });
 
 const FORMATS = [
   { key: 'webp', label: 'WebP', hint: 'Best compatibility, ~25–35% smaller than JPEG' },
@@ -113,11 +117,12 @@ const pct = (a, b) => (a ? Math.round((1 - b / a) * 100) : 0);
 
 export default function ImageConverter({ initialUrl = null, initialWidth = null, onConsumedUrl }) {
   // item: { id, file?, name, size, url, dims, state: ready|queued|converting|done|error, result, error, progress }
-  const [items, setItems] = useState([]);
-  const [formats, setFormats] = useState(['webp', 'avif', 'original']);
-  const [quality, setQuality] = useState({ webp: 78, avif: 50, jpeg: 80 });
-  const [widths, setWidths] = useState('');
-  const [busy, setBusy] = useState(false);
+  // Shared store: conversions keep running and their results stay when you switch pages.
+  const [items, setItems] = useStoreValue(STORE, 'items');
+  const [busy, setBusy] = useStoreValue(STORE, 'busy');
+  const [formats, setFormats] = useStoreValue(STORE, 'formats');
+  const [quality, setQuality] = useStoreValue(STORE, 'quality');
+  const [widths, setWidths] = useStoreValue(STORE, 'widths');
   const [error, setError] = useState(null);
   const [drag, setDrag] = useState(false);
   const [openId, setOpenId] = useState(null);
@@ -125,9 +130,16 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
-  useEffect(() => () => itemsRef.current.forEach((i) => { if (i.file) URL.revokeObjectURL(i.url); revokeResult(i.result); }), []);
+  useResetOnSiteChange(STORE, () => {
+    itemsRef.current.forEach((i) => { if (i.file) URL.revokeObjectURL(i.url); revokeResult(i.result); });
+    setItems([]);
+  });
 
   const options = () => ({ formats, quality: { ...quality, png: 100 }, widths: parseWidths(widths) });
+  // Settings fingerprint: a converted image whose settings changed is shown as "Reconvert".
+  const optsKey = JSON.stringify(options());
+  const canConvert = (it) => !!(it.file || it.sourceUrl);
+  const needsWork = (it) => canConvert(it) && (it.state === 'ready' || it.state === 'error' || (it.state === 'done' && it.convertedWith !== optsKey));
   const patch = (id, p) => setItems((list) => list.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
   // Convert an image straight from the scan (fetched by the server, no upload needed).
@@ -135,18 +147,14 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
     if (!initialUrl) return;
     const id = ++uid;
     const name = decodeURIComponent(initialUrl.split('?')[0].split('/').pop() || 'image');
-    setItems((l) => [...l, { id, name, size: null, url: initialUrl, dims: null, state: 'converting' }]);
+    const item = { id, name, size: null, url: initialUrl, sourceUrl: initialUrl, dims: null, state: 'ready' };
+    setItems((l) => [...l, item]);
     const o = options();
     if (initialWidth) {
       o.widths = [initialWidth];
       setWidths(String(initialWidth));
     }
-    api('/images/convert-url', { method: 'POST', body: { url: initialUrl, options: { ...o, widths: o.widths.join(',') } } })
-      .then(({ results }) => {
-        const r = results[0];
-        patch(id, { state: r?.error ? 'error' : 'done', result: r?.error ? null : withUrls(r), error: r?.error, size: r?.input?.bytes, dims: r?.input?.width ? { width: r.input.width, height: r.input.height } : null });
-      })
-      .catch((e) => patch(id, { state: 'error', error: e.message }));
+    runQueue([item], o);
     onConsumedUrl?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUrl]);
@@ -178,10 +186,24 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
     return withUrls(r);
   };
 
-  const convertOne = async (it, opts, worker) => {
-    patch(it.id, { state: 'converting', error: null, progress: 'Reading file…' });
+  // Images from a scan have no local file: the server fetches and converts them again.
+  const convertFromUrl = async (it, opts) => {
+    const { results } = await api('/images/convert-url', { method: 'POST', body: { url: it.sourceUrl, options: { ...opts, widths: opts.widths.join(',') } } });
+    const r = results[0];
+    if (!r || r.error) throw new Error(r?.error || 'Conversion failed');
+    patch(it.id, { size: r.input?.bytes ?? null, dims: r.input?.width ? { width: r.input.width, height: r.input.height } : null });
+    return withUrls(r);
+  };
+
+  const convertOne = async (it, opts, worker, key) => {
+    patch(it.id, { state: 'converting', error: null, progress: it.file ? 'Reading file…' : 'Fetching image…' });
     try {
       let result;
+      if (!it.file) {
+        result = await convertFromUrl(it, opts);
+        patch(it.id, { state: 'done', result, progress: null, convertedWith: key });
+        return;
+      }
       try {
         const raw = await runInWorker(worker, await it.file.arrayBuffer(), it.name, opts, (p) => patch(it.id, { progress: p }));
         result = withUrls(raw);
@@ -192,13 +214,13 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
           throw new Error(/sign in|unauthori/i.test(err.message) ? `${e.message} – sign in to convert it on the server, or save it as PNG/JPG first` : err.message);
         });
       }
-      patch(it.id, { state: 'done', result, progress: null });
+      patch(it.id, { state: 'done', result, progress: null, convertedWith: key });
     } catch (e) {
       patch(it.id, { state: 'error', error: e.message, progress: null });
     }
   };
 
-  const runQueue = async (todo) => {
+  const runQueue = async (todo, optsOverride = null) => {
     if (!formats.length) {
       setError('Choose at least one output format');
       return;
@@ -206,19 +228,21 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
     if (!todo.length) return;
     setBusy(true);
     setError(null);
-    const opts = options();
+    const opts = optsOverride || options();
+    const key = JSON.stringify(opts);
     const ids = new Set(todo.map((t) => t.id));
     todo.forEach((t) => revokeResult(t.result));
     setItems((l) => l.map((x) => (ids.has(x.id) ? { ...x, state: 'queued', result: null, error: null } : x)));
     const queue = [...todo];
     const workers = getPool();
     await Promise.all(workers.slice(0, Math.min(workers.length, queue.length)).map(async (w) => {
-      while (queue.length) await convertOne(queue.shift(), opts, w);
+      while (queue.length) await convertOne(queue.shift(), opts, w, key);
     }));
     setBusy(false);
   };
-  const convertPending = () => runQueue(itemsRef.current.filter((x) => x.file && x.state !== 'done'));
-  const convertAgain = () => runQueue(itemsRef.current.filter((x) => x.file));
+  const convertPending = () => runQueue(itemsRef.current.filter(needsWork));
+  const convertAgain = () => runQueue(itemsRef.current.filter(canConvert));
+  const convertSingle = (it) => runQueue([it]);
 
   const downloadOne = (o) => downloadBlob(o.blob, o.filename);
   const done = items.filter((i) => i.state === 'done' && i.result);
@@ -243,7 +267,7 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
   const doneIn = done.reduce((s, i) => s + (i.result.input?.bytes || i.size || 0), 0);
   // Never count a "bigger than the original" variant – the user would keep the original.
   const doneOut = done.reduce((s, i) => s + Math.min(bestOutput(i.result)?.bytes ?? Infinity, i.result.input?.bytes || i.size || Infinity), 0);
-  const pending = items.filter((i) => i.file && ['ready', 'queued', 'converting', 'error'].includes(i.state)).length;
+  const pending = items.filter(needsWork).length;
 
   return (
     <div className="space-y-6">
@@ -340,6 +364,7 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
                             )}
                             {dims && <span> · {dims}</span>}
                             <span> · {best.format.toUpperCase()}</span>
+                            {it.convertedWith && it.convertedWith !== optsKey && <span className="ml-2 text-xs font-medium text-amber-600 dark:text-amber-400">settings changed – reconvert</span>}
                           </>
                         ) : it.state === 'error' ? (
                           <span className="inline-flex items-center gap-1 text-red-500"><AlertTriangle size={13} /> {it.error}</span>
@@ -359,6 +384,9 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
                         <button type="button" onClick={() => setOpenId(openId === it.id ? null : it.id)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5" aria-expanded={openId === it.id}>
                           {it.result.outputs.length} variants <ChevronDown size={13} className={cx('transition', openId === it.id && 'rotate-180')} />
                         </button>
+                      )}
+                      {canConvert(it) && !['converting', 'queued'].includes(it.state) && (it.state !== 'done' || it.convertedWith !== optsKey) && (
+                        <Button size="sm" icon={Wand2} disabled={busy} onClick={() => convertSingle(it)}>{it.state === 'done' ? 'Reconvert' : 'Convert'}</Button>
                       )}
                       <Button size="sm" variant="secondary" icon={Download} disabled={!best} onClick={() => best && downloadOne(best)}>Download</Button>
                       <Button size="sm" variant="secondary" disabled={it.state === 'converting'} onClick={() => remove(it)}>Remove</Button>
@@ -408,10 +436,10 @@ export default function ImageConverter({ initialUrl = null, initialWidth = null,
               <Button variant="secondary" disabled={busy} onClick={clearAll}>Clear all</Button>
               {pending > 0 || busy ? (
                 <Button icon={Wand2} loading={busy} onClick={convertPending} disabled={busy}>
-                  {busy ? 'Converting…' : `Convert & optimize (${pending})`}
+                  {busy ? 'Converting…' : pending === 1 ? 'Convert & optimize (1)' : `Convert all (${pending})`}
                 </Button>
               ) : (
-                <Button variant="secondary" icon={Wand2} onClick={convertAgain} disabled={!items.some((i) => i.file)}>Convert again</Button>
+                <Button variant="secondary" icon={Wand2} onClick={convertAgain} disabled={!items.some(canConvert)}>Convert all again</Button>
               )}
               {done.length > 0 && <Button icon={done.length && !busy ? FileArchive : CheckCircle2} disabled={busy} onClick={downloadAll}>Download all (ZIP)</Button>}
             </div>

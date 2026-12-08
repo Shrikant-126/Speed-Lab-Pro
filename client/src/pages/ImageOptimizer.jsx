@@ -233,8 +233,15 @@ function ImagesPage({ report, onConvert }) {
   );
 }
 
+// Remember the last tab while moving between pages (the converter keeps its images too).
+let lastTab = 'scan';
+
 export default function ImageOptimizer() {
-  const [tab, setTab] = useState('scan');
+  const [tab, setTabState] = useState(lastTab);
+  const setTab = (t) => {
+    lastTab = t;
+    setTabState(t);
+  };
   const [convertUrl, setConvertUrl] = useState(null);
   const [convertWidth, setConvertWidth] = useState(null);
   return (
