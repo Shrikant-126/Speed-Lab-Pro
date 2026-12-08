@@ -8,6 +8,7 @@ import ScoreGauge from '../components/ScoreGauge.jsx';
 import ScanMeter from '../components/ScanMeter.jsx';
 import SignInModal from '../components/SignInModal.jsx';
 import GlobeHero from '../components/GlobeHero.jsx';
+import HeroHeadline from '../components/HeroHeadline.jsx';
 import { formatMetric } from '@speedlab/shared/format';
 import { rateMetric } from '@speedlab/shared/thresholds';
 
@@ -300,12 +301,7 @@ export default function Analyzer() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur">
             <Sparkles size={13} /> Lighthouse · CrUX field data · Playwright · Sharp
           </span>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-[42px]">
-            How fast is your website <span className="bg-gradient-to-r from-brand-200 via-brand-300 to-teal-200 bg-clip-text text-transparent">really?</span>
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-            Get real Core Web Vitals, an exact LCP breakdown, and prioritised fixes with ready-to-paste HTML, CSS, JavaScript, Shopify Liquid and WordPress code.
-          </p>
+          <HeroHeadline />
         </div>
         <form ref={formRef} onSubmit={submit} className="relative mt-7 max-w-4xl space-y-3 lg:max-w-[60%]">
           <div className="flex flex-wrap items-center gap-3">
