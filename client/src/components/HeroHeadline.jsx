@@ -54,7 +54,9 @@ export default function HeroHeadline() {
       </div>
       <div className={layer(1)} aria-hidden={variant !== 1}>
         <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-[42px]">Test your website speed</h1>
-        <p className="mt-1 text-xl font-bold leading-tight text-sky-300 sm:text-[28px]">Find out why it’s slow. Then fix it.</p>
+        <p className="mt-1 text-xl font-bold leading-tight sm:text-[28px]">
+          <span className="bg-gradient-to-r from-brand-200 via-brand-300 to-teal-200 bg-clip-text text-transparent">Find out why it’s slow. Then fix it.</span>
+        </p>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
           SpeedLab Pro tests your{' '}
           <span
