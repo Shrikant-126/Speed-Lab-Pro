@@ -16,6 +16,7 @@ import fonts from './routes/fonts.js';
 import automation, { cronHandler } from './routes/automation.js';
 import { workerHealth, workerMode } from './workerClient.js';
 import { getStore } from '@speedlab/shared/store';
+import { emailConfigured } from './lib/email.js';
 
 export function createApp() {
   const app = express();
@@ -42,6 +43,14 @@ export function createApp() {
   app.get('/api/health', async (req, res) => {
     const worker = await workerHealth();
     const store = getStore();
+    // Automatic scans: only true/false flags – never secret values.
+    let tables = null;
+    try {
+      await store.listSchedules({ userId: '__health__' });
+      tables = true;
+    } catch (err) {
+      tables = err.code === 'DB_MIGRATION_NEEDED' ? false : null;
+    }
     res.json({
       ok: true,
       version: '1.0.0',
@@ -58,6 +67,7 @@ export function createApp() {
         sharp: worker.capabilities?.sharp ?? null,
         supabase: store.kind === 'supabase',
       },
+      automation: { cron: !!process.env.CRON_SECRET, email: emailConfigured(), customSender: !!process.env.ALERT_EMAIL_FROM, tables },
     });
   });
 
