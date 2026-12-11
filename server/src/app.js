@@ -10,6 +10,7 @@ import data from './routes/data.js';
 import uploads from './routes/uploads.js';
 import images from './routes/images.js';
 import seo from './routes/seo.js';
+import css from './routes/css.js';
 import { workerHealth, workerMode } from './workerClient.js';
 import { getStore } from '@speedlab/shared/store';
 
@@ -57,6 +58,7 @@ export function createApp() {
   app.use('/api', uploads);
   app.use('/api', images);
   app.use('/api', seo);
+  app.use('/api', css);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 

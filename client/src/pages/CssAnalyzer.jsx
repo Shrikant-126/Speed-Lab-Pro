@@ -3,6 +3,7 @@ import { formatBytes, formatMs, shortUrl, fileName } from '@speedlab/shared/form
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import ResourceHints from '../components/ResourceHints.jsx';
+import CssOptimizer from '../components/CssOptimizer.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, Badge, EmptyState } from '../components/ui.jsx';
 
@@ -43,6 +44,8 @@ function CssPage({ report }) {
 
       <UnusedFilesCard id="css-unused" files={files} kind="css" />
       <RenderBlockingCard id="css-render-blocking" report={report} />
+
+      <CssOptimizer report={report} />
 
       <ResourceHints report={report} />
 

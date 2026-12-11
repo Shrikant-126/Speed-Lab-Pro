@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Lightbulb, Search, Trash2, Bookmark } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Lightbulb, Search, Trash2, Bookmark, RotateCcw, CheckCircle2, ListChecks } from 'lucide-react';
 import { PRIORITY_WEIGHT } from '@speedlab/shared/thresholds';
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import PsiAudits from '../components/PsiAudits.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
-import { PageHeader, Tabs, Select, EmptyState, ErrorState, Skeleton, PriorityBadge, Button, Card, Badge } from '../components/ui.jsx';
+import { useFixChecklist } from '../lib/fixChecklist.js';
+import { PageHeader, Tabs, Select, EmptyState, ErrorState, Skeleton, PriorityBadge, Button, Card, Badge, ProgressBar } from '../components/ui.jsx';
 
 const PRIO = ['critical', 'high', 'medium', 'low'];
 const PRIO_STYLE = {
@@ -16,7 +18,45 @@ const PRIO_STYLE = {
   low: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300',
 };
 
+/** Fix checklist summary: progress, Retest button and fixes verified by the latest scan. */
+function ChecklistBar({ report, checklist, hideDone, setHideDone }) {
+  const total = report.issues?.length || 0;
+  const { doneCount, verified, clearVerified } = checklist;
+  const retestUrl = `/analyzer?url=${encodeURIComponent(report.finalUrl || report.url)}&strategy=${report.strategy}&base=${report.id}&run=1`;
+  return (
+    <Card className="space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <ListChecks size={18} className="text-brand-500" />
+        <p className="font-semibold text-slate-900 dark:text-white">Fix checklist</p>
+        <span className="text-sm text-slate-500">{doneCount} of {total} marked done · {report.strategy}</span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <label className="flex cursor-pointer items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Hide done
+          </label>
+          <Link to={retestUrl}><Button size="sm" variant="secondary" icon={RotateCcw}>Retest to verify</Button></Link>
+        </div>
+      </div>
+      <ProgressBar value={total ? (doneCount / total) * 100 : 0} />
+      <p className="text-xs text-slate-500">Tick “Mark as done” on each issue after you apply its fix, then Retest. Fixed issues disappear from the new scan and are listed below as verified; issues still found are marked “still detected”.</p>
+      {verified.length > 0 && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+          <div className="flex flex-wrap items-center gap-2">
+            <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
+            <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Verified fixed by the latest scan ({verified.length})</p>
+            <button type="button" onClick={clearVerified} className="ml-auto text-xs text-emerald-700 underline dark:text-emerald-300">Clear list</button>
+          </div>
+          <ul className="mt-2 space-y-0.5 text-sm text-emerald-900 dark:text-emerald-100">
+            {verified.map((v) => <li key={v.key}>✓ {v.title}</li>)}
+          </ul>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function IssuesView({ report }) {
+  const checklist = useFixChecklist(report);
+  const [hideDone, setHideDone] = useState(false);
   const [priority, setPriority] = useState('all');
   const [category, setCategory] = useState('all');
   const [metric, setMetric] = useState('all');
@@ -34,16 +74,19 @@ function IssuesView({ report }) {
       const s = q.toLowerCase();
       l = l.filter((i) => `${i.title} ${i.description} ${i.resource || ''}`.toLowerCase().includes(s));
     }
+    if (hideDone) l = l.filter((i) => checklist.statusOf(i) !== 'done');
     const sorted = [...l];
     if (sort === 'ms') sorted.sort((a, b) => (b.savings?.ms || 0) - (a.savings?.ms || 0));
     else if (sort === 'bytes') sorted.sort((a, b) => (b.savings?.bytes || 0) - (a.savings?.bytes || 0));
     else if (sort === 'category') sorted.sort((a, b) => a.category.localeCompare(b.category) || PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority]);
     else sorted.sort((a, b) => PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority]);
     return sorted;
-  }, [issues, priority, category, metric, q, sort]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issues, priority, category, metric, q, sort, hideDone, checklist.doneCount]);
 
   return (
     <div className="space-y-5">
+      <ChecklistBar report={report} checklist={checklist} hideDone={hideDone} setHideDone={setHideDone} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {PRIO.map((p) => (
           <button key={p} type="button" onClick={() => setPriority(priority === p ? 'all' : p)} className={`rounded-xl border p-4 text-left transition ${PRIO_STYLE[p]} ${priority === p ? 'ring-2 ring-current' : ''}`}>
@@ -63,7 +106,7 @@ function IssuesView({ report }) {
         <Select value={sort} onChange={setSort} options={[{ value: 'priority', label: 'Sort: priority' }, { value: 'ms', label: 'Sort: time saving' }, { value: 'bytes', label: 'Sort: byte saving' }, { value: 'category', label: 'Sort: category' }]} />
       </div>
       <p className="text-sm text-slate-500">{list.length} of {issues.length} issues · Savings are labelled as measured, Lighthouse estimates or estimates.</p>
-      {list.length ? list.map((i) => <IssueCard key={i.id} issue={i} report={report} />) : <EmptyState title={issues.length ? 'No issues match these filters' : 'No issues detected'} className="py-10" />}
+      {list.length ? list.map((i) => <IssueCard key={i.id} issue={i} report={report} doneStatus={checklist.statusOf(i)} onToggleDone={() => checklist.toggle(i)} />) : <EmptyState title={issues.length ? 'No issues match these filters' : 'No issues detected'} className="py-10" />}
     </div>
   );
 }
@@ -124,7 +167,7 @@ function SavedView() {
 }
 
 export default function Suggestions() {
-  const [tab, setTab] = useState('psi');
+  const [tab, setTab] = useState(() => (['psi', 'issues', 'saved'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'psi'));
   const { report } = useApp();
   return (
     <div>

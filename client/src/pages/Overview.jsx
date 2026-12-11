@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Smartphone, Monitor, Lightbulb, RefreshCw, ScanSearch, Image as ImageIcon, FileCode2, Palette, Puzzle, Gauge, TrendingUp, Zap } from 'lucide-react';
+import { ArrowRight, Smartphone, Monitor, Lightbulb, RefreshCw, ScanSearch, Image as ImageIcon, FileCode2, Palette, Puzzle, Gauge, TrendingUp, Zap, GitCompare, CheckCircle2 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
@@ -200,6 +200,112 @@ function Trend({ report }) {
   );
 }
 
+// Before → after of this scan against the previous scan of the same URL and device.
+const PROGRESS_METRICS = [
+  { key: 'fcp', label: 'FCP' },
+  { key: 'lcp', label: 'LCP' },
+  { key: 'tbt', label: 'TBT' },
+  { key: 'cls', label: 'CLS' },
+  { key: 'si', label: 'Speed Index' },
+];
+
+function SinceLastScan({ report }) {
+  const [prev, setPrev] = useState(null);
+  useEffect(() => {
+    let cancel = false;
+    setPrev(null);
+    api(`/scans?url=${encodeURIComponent(host(report.finalUrl))}&strategy=${report.strategy}&limit=40`)
+      .then((r) => {
+        const mine = Date.parse(report.createdAt);
+        const older = (r.rows || [])
+          .filter((x) => x.id !== report.id && (x.final_url || x.url) === report.finalUrl && Date.parse(x.created_at) < mine)
+          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+        return older ? api(`/scans/${older.id}`) : null;
+      })
+      .then((full) => !cancel && full && setPrev(full))
+      .catch(() => {});
+    return () => {
+      cancel = true;
+    };
+  }, [report.id, report.finalUrl, report.strategy, report.createdAt]);
+  if (!prev) return null;
+
+  const before = prev.scores?.performance;
+  const after = report.scores?.performance;
+  const scoreDelta = typeof before === 'number' && typeof after === 'number' ? after - before : null;
+  const nowTypes = new Set((report.issues || []).map((i) => i.type));
+  const prevTypes = new Set((prev.issues || []).map((i) => i.type));
+  const fixed = (prev.issues || []).filter((i) => !nowTypes.has(i.type));
+  const added = (report.issues || []).filter((i) => !prevTypes.has(i.type));
+  return (
+    <Card>
+      <CardHeader
+        icon={GitCompare}
+        title="Since your last scan"
+        subtitle={`${new Date(prev.createdAt).toLocaleString()} → ${new Date(report.createdAt).toLocaleString()} · ${report.strategy} · measured`}
+        actions={
+          <>
+            <Link to={`/history?a=${prev.id}&b=${report.id}`}><Button size="sm" variant="secondary">Full comparison</Button></Link>
+            <Link to="/suggestions?tab=issues"><Button size="sm" variant="ghost">Fix checklist</Button></Link>
+          </>
+        }
+      />
+      <div className="grid gap-4 p-5 lg:grid-cols-[auto_1fr]">
+        <div className="flex items-center gap-4 rounded-2xl bg-slate-50 px-5 py-4 dark:bg-white/[0.03]">
+          <div>
+            <p className="text-xs font-semibold uppercase text-slate-500">Performance</p>
+            <p className="num mt-1 text-3xl text-slate-900 dark:text-white">
+              <span className="text-slate-400">{before ?? '—'}</span>
+              <span className="mx-2 text-slate-400">→</span>
+              {after ?? '—'}
+            </p>
+          </div>
+          {scoreDelta !== null && (
+            <span className={cx('rounded-full px-2.5 py-1 text-sm font-semibold', scoreDelta > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : scoreDelta < 0 ? 'bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-slate-500/15 text-slate-500')}>
+              {scoreDelta > 0 ? '+' : ''}{scoreDelta}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+          {PROGRESS_METRICS.map((m) => {
+            const a = prev.lab?.[m.key]?.value;
+            const b = report.lab?.[m.key]?.value;
+            const ok = typeof a === 'number' && typeof b === 'number';
+            const better = ok && b < a;
+            const same = ok && Math.abs(b - a) < (m.key === 'cls' ? 0.005 : 20);
+            return (
+              <div key={m.key} className="rounded-xl border border-slate-200 px-3 py-2.5 dark:border-white/10">
+                <p className="text-xs text-slate-500">{m.label}</p>
+                <p className="mt-0.5 text-sm tabular-nums">
+                  <span className="text-slate-400">{formatMetric(m.key, a)}</span> → <span className="font-semibold text-slate-900 dark:text-white">{formatMetric(m.key, b)}</span>
+                </p>
+                {ok && <p className={cx('text-xs font-medium', same ? 'text-slate-400' : better ? 'text-emerald-500' : 'text-red-500')}>{same ? 'no real change' : better ? '▼ faster' : '▲ slower'}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {(fixed.length > 0 || added.length > 0) && (
+        <div className="grid gap-4 border-t border-slate-100 p-5 text-sm md:grid-cols-2 dark:border-slate-800">
+          <div>
+            <p className="label flex items-center gap-1.5"><CheckCircle2 size={14} className="text-emerald-500" /> Fixed since last scan ({fixed.length})</p>
+            {fixed.length ? (
+              <ul className="space-y-0.5 text-slate-700 dark:text-slate-300">{fixed.slice(0, 8).map((i) => <li key={i.id}>✓ {i.title}</li>)}{fixed.length > 8 && <li className="text-slate-400">+{fixed.length - 8} more</li>}</ul>
+            ) : <p className="text-slate-500">None yet – apply a fix and Retest.</p>}
+          </div>
+          <div>
+            <p className="label">New problems ({added.length})</p>
+            {added.length ? (
+              <ul className="space-y-0.5 text-slate-700 dark:text-slate-300">{added.slice(0, 8).map((i) => <li key={i.id}>• {i.title}</li>)}{added.length > 8 && <li className="text-slate-400">+{added.length - 8} more</li>}</ul>
+            ) : <p className="text-slate-500">None</p>}
+          </div>
+        </div>
+      )}
+      <p className="px-5 pb-4 text-xs text-slate-400">Lab results vary a little between runs (network, server load) – small differences can be noise.</p>
+    </Card>
+  );
+}
+
 function DeviceCompare({ reports }) {
   if (!reports.mobile || !reports.desktop) return null;
   return (
@@ -249,6 +355,7 @@ export default function Overview() {
         return (
           <div className="space-y-6">
             <Hero report={report} />
+            <SinceLastScan report={report} />
             <PageFilmstrip report={report} reports={reports} />
             {report.warnings?.filter((w) => !w.startsWith('Lite scan (Vercel)')).length > 0 && (
               <Notice tone="warn">

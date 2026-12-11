@@ -27,7 +27,7 @@ function renderBlockingCss(url, platform) {
           'Save, clear the plugin cache, then press Retest in SpeedLab and check the design.',
         ],
         code: [],
-        links: [{ label: 'See all render-blocking files', to: '/css#css-render-blocking' }],
+        links: [{ label: 'Generate critical CSS', to: '/css#css-tools' }, { label: 'See all render-blocking files', to: '/css#css-render-blocking' }],
       };
     }
     return {
@@ -51,7 +51,7 @@ function renderBlockingCss(url, platform) {
 }, 10, 2 );`,
         },
       ],
-      links: [{ label: 'Open Code Generator', to: '/code-generator' }],
+      links: [{ label: 'Generate critical CSS', to: '/css#css-tools' }],
     };
   }
   if (platform === 'shopify') {
@@ -79,7 +79,7 @@ function renderBlockingCss(url, platform) {
       { title: 'Before', language: 'html', code: `<link rel="stylesheet" href="${url}">` },
       { title: 'After', language: 'html', code: `<style>/* critical, above-the-fold CSS here */</style>\n<link rel="stylesheet" href="${url}" media="print" onload="this.media='all'">\n<noscript><link rel="stylesheet" href="${url}"></noscript>` },
     ],
-    links: [{ label: 'See all render-blocking files', to: '/css#css-render-blocking' }],
+    links: [{ label: 'Generate critical CSS', to: '/css#css-tools' }, { label: 'See all render-blocking files', to: '/css#css-render-blocking' }],
   };
 }
 

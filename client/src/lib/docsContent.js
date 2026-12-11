@@ -16,7 +16,7 @@ export const DOCS = [
         list: [
           'Measures Core Web Vitals (LCP, CLS, INP) and lab metrics (FCP, TBT, Speed Index, TTFB).',
           'Finds the exact cause: oversized images, render-blocking CSS/JS, unused code, slow server, third-party scripts.',
-          'Generates fixes: resized/converted images, preload hints, delayed scripts and platform code (Shopify / WordPress / HTML).',
+          'Generates fixes: resized/converted images, critical CSS, cleaned stylesheets, preload hints, delayed scripts and platform code (Shopify / WordPress / HTML).',
           'Checks SEO and tracking setup (meta tags, sitemap, schema, GTM/GA4, broken links).',
           'Creates client-ready PDF reports – mobile and desktop in one report.',
         ],
@@ -100,6 +100,8 @@ export const DOCS = [
         blocks: [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
+          { p: '“Since your last scan” (shown when the same URL and device was scanned before): performance score before → after, FCP, LCP, TBT, CLS and Speed Index with “faster / slower / no real change”, the problems fixed since the last scan and any new problems. “Full comparison” opens the before/after comparison in Scan History; “Fix checklist” opens Optimization Suggestions → Detailed issues.' },
+          { example: 'Example: Performance 58 → 74 (+16), LCP 4.2 s → 2.6 s ▼ faster, “Fixed since last scan: Render-blocking stylesheets, Unused CSS”.' },
           { p: 'Metric colours: green = good, yellow = needs improvement, red = poor (page weight: up to 1.6 MB green, up to 4 MB yellow). Click a metric to jump to its fix: FCP, LCP, TBT, CLS and INP open the matching “Why is each metric slow?” tab in Core Web Vitals, Speed Index opens Optimization Suggestions and Page weight opens Network Analysis.' },
           { example: 'Example: score 65, LCP 2.93 s (orange), TBT 1.10 s (red) → the page shows content reasonably fast but JavaScript freezes it; start with the JavaScript Analyzer.' },
         ],
@@ -167,6 +169,18 @@ export const DOCS = [
           { p: 'Stat cards (click to jump to the section), “Unused CSS – which files” grouped by 1st/3rd party with who added each file (plugin, theme, cache plugin), “Render-blocking resources” with the delay in ms and the fix, Preload & priority hints, all stylesheets and web fonts.' },
           { p: 'Preload & priority hints has its own tabs: Recommendations (what to preload, give fetchpriority, preconnect, load async or defer), Optimized <head> (a ready <head> block in the right order) and the code for your platform (Shopify Liquid or WordPress).' },
           { example: 'Example: fkcuh.css – Combined by cache plugin – 40.8 KB unused (91%) → enable “Remove unused CSS” in the cache plugin.' },
+          { p: '“Fix it: CSS tools” card (sign-in required; the server downloads the page HTML and its stylesheets, up to 25 files):' },
+          {
+            table: {
+              head: ['Tab', 'What it does'],
+              rows: [
+                ['Critical CSS', 'Builds the small CSS needed for the first screen and gives a ready <head> block: <style id="critical-css">…</style> plus preload/noscript lines that load the full stylesheets without blocking. Choose “First screen: small / normal / large”. Fonts (@font-face) and big embedded images stay in the full CSS; relative url() paths are made absolute. Steps are shown for WordPress (WP Rocket / LiteSpeed / Autoptimize critical-CSS box), Shopify (theme.liquid) or plain HTML. Download critical.css is also available.'],
+                ['Remove unused CSS', 'Checks every rule against the page HTML, removes rules that match nothing, minifies and lets you download each cleaned file or all of them as a ZIP (same file names). Kept automatically: :hover/:focus states, ::before/::after, and classes JavaScript usually adds (open, active, sticky, menu, modal, swiper, slick…). “More options”: Always keep (your own class words) and up to 4 other pages that use the same CSS, so the files also work on product/blog/contact pages.'],
+              ],
+            },
+          },
+          { list: ['Works without a browser: “first screen” is estimated from the element order (header, menu, hero first).', 'A warning is shown when the page is built by JavaScript (little HTML) – cleaned files are then unreliable.', 'Always keep a backup and test menus, sliders, pop-ups, forms and the cart before replacing the live files; then Retest.', 'Shares the upload limit: 30 runs per hour per user.'] },
+          { example: 'Example: theme.css 270 KB → cleaned 72 KB (73% removed); critical CSS 21 KB inlined → render-blocking CSS gone, FCP and LCP drop.' },
         ],
       },
       {
@@ -229,16 +243,18 @@ export const DOCS = [
               head: ['Inner tab', 'What it shows'],
               rows: [
                 ['PageSpeed view', 'Insights and Diagnostics exactly like PageSpeed Insights (red/orange/grey, “Est savings”). Click a row to see the affected files, images and elements (with screenshots), a plain “How to fix” and a link to the detailed page. Filter by FCP / LCP / TBT / CLS.'],
-                ['Detailed issues', 'SpeedLab’s own issue list with priority, root cause, impact, savings and copy-ready code for your platform. Filter by priority, category, metric; sort by time or byte savings.'],
+                ['Detailed issues', 'SpeedLab’s own issue list with priority, root cause, impact, savings and copy-ready code for your platform. Filter by priority, category, metric; sort by time or byte savings. Includes the Fix checklist (below).'],
                 ['Saved', 'Recommendations you saved, with a status (open / in progress / done / dismissed) – a simple fix to-do list.'],
               ],
             },
           },
           { example: 'Example: PageSpeed view → “Render-blocking requests – Est savings of 1,110 ms” → expand → 2 CSS files listed → How to fix → “See render-blocking files”.' },
+          { p: 'Fix checklist (Detailed issues): tick “Mark as done” on an issue after you apply its fix. The bar shows “N of M marked done”, a progress bar, “Hide done” and “Retest to verify”. After the Retest, issues that are gone appear under “Verified fixed by the latest scan”; an issue you marked that is still found shows “Marked done · still detected” (clear caches and check the fix). The checklist is stored in this browser, separately for each page and device.' },
+          { example: 'Example: mark “Render-blocking stylesheets” and “Unused CSS” as done → Retest → both listed as ✓ Verified fixed.' },
         ],
       },
       {
-        id: 'p-codegen', title: 'Code Generator', path: '/code-generator', summary: "Ready code for your platform: fixes, delayed scripts, WP plugin, uploads.",
+        id: 'p-codegen', title: 'Code Generator', path: '/code-generator', summary: "Ready code for your platform: fixes, delayed scripts, uploads.",
         blocks: [
           {
             table: {
@@ -313,7 +329,7 @@ export const DOCS = [
             ['WORKER_URL, WORKER_SECRET', 'Vercel + worker', 'Connect the full Docker worker (enables Playwright).'],
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
-            ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads and broken-link checks per hour.'],
+            ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads, broken-link checks and CSS tools (critical / unused CSS) per hour.'],
           ],
         },
       },
