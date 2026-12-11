@@ -9,6 +9,14 @@ export function createSupabaseStore(url, serviceKey) {
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const check = ({ data, error }) => {
     if (error) {
+      // Tables added later (automatic scans, budgets, alerts) need a one-time SQL migration.
+      if (/does not exist|schema cache|Could not find the table/i.test(error.message)) {
+        const err = new Error('The database needs an update: run supabase/migrations/2026-12-11_auto_scan_alerts.sql in the Supabase SQL editor.');
+        err.status = 503;
+        err.code = 'DB_MIGRATION_NEEDED';
+        err.expose = true;
+        throw err;
+      }
       const err = new Error(`Database error: ${error.message}`);
       err.status = 500;
       throw err;
@@ -97,6 +105,68 @@ export function createSupabaseStore(url, serviceKey) {
     async deleteRecommendation(id, { userId }) {
       const data = check(await db.from('saved_recommendations').delete().eq('id', id).eq('user_id', userId).select('id'));
       return data.length > 0;
+    },
+
+    // ---- Automatic scans
+    async getProjectById(id) {
+      return check(await db.from('projects').select('*').eq('id', id).maybeSingle());
+    },
+    async listSchedules({ userId }) {
+      return check(await db.from('scan_schedules').select('*').eq('user_id', userId));
+    },
+    async getSchedule(projectId, { userId }) {
+      return check(await db.from('scan_schedules').select('*').eq('project_id', projectId).eq('user_id', userId).maybeSingle());
+    },
+    async upsertSchedule({ userId, projectId, ...fields }) {
+      return check(await db.from('scan_schedules').upsert({ user_id: userId, project_id: projectId, ...fields }, { onConflict: 'project_id' }).select('*').single());
+    },
+    async deleteSchedule(projectId, { userId }) {
+      const data = check(await db.from('scan_schedules').delete().eq('project_id', projectId).eq('user_id', userId).select('id'));
+      return data.length > 0;
+    },
+    async dueSchedules({ now, limit = 10 }) {
+      return check(await db.from('scan_schedules').select('*').eq('enabled', true).lte('next_run_at', now).order('next_run_at', { ascending: true }).limit(limit));
+    },
+    async updateSchedule(id, fields) {
+      return check(await db.from('scan_schedules').update(fields).eq('id', id).select('*').maybeSingle());
+    },
+
+    // ---- Budgets
+    async listBudgets({ userId }) {
+      return check(await db.from('budgets').select('site,values,enabled,updated_at').eq('user_id', userId));
+    },
+    async saveBudget({ userId, site, values, enabled }) {
+      return check(await db.from('budgets').upsert({ user_id: userId, site, values, enabled, updated_at: new Date().toISOString() }, { onConflict: 'user_id,site' }).select('site,values,enabled,updated_at').single());
+    },
+    async deleteBudget({ userId, site }) {
+      check(await db.from('budgets').delete().eq('user_id', userId).eq('site', site));
+      return true;
+    },
+
+    // ---- Alerts
+    async createAlert(row) {
+      return check(await db.from('alerts').insert(row).select('*').single());
+    },
+    async updateAlert(id, fields) {
+      return check(await db.from('alerts').update(fields).eq('id', id).select('*').maybeSingle());
+    },
+    async listAlerts({ userId, limit = 50 }) {
+      return check(await db.from('alerts').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(limit));
+    },
+    async markAlertsRead({ userId, ids }) {
+      let q = db.from('alerts').update({ read: true }).eq('user_id', userId).eq('read', false);
+      if (ids?.length) q = q.in('id', ids);
+      check(await q.select('id'));
+      return true;
+    },
+
+    async getUserEmail(userId) {
+      try {
+        const { data } = await db.auth.admin.getUserById(userId);
+        return data?.user?.email || null;
+      } catch {
+        return null;
+      }
     },
   };
 }

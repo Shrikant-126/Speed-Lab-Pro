@@ -278,8 +278,11 @@ export default function History() {
       compareIds(a, b);
       setParams({}, { replace: true });
     }
+    // /history?open=<scanId> loads that scan (links in alert emails and the alerts bell).
+    const o = params.get('open');
+    if (o && /^[0-9a-f-]{36}$/i.test(o)) open(o);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [params.get('open')]);
   const retest = (r) => navigate(`/analyzer?url=${encodeURIComponent(r.final_url || r.url)}&strategy=${r.strategy}&base=${r.id}&run=1`);
 
   return (

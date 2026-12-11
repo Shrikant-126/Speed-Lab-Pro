@@ -64,7 +64,7 @@ test('Google Fonts CSS is parsed and rewritten for self-hosting', async () => {
 });
 
 test('performance budget flags limits that are exceeded', async () => {
-  const { evaluateBudget, BUDGET_PRESETS } = await import('../../client/src/lib/budgets.js');
+  const { evaluateBudget, BUDGET_PRESETS } = await import('../src/budget.js');
   const report = { scores: { performance: 72 }, lab: { lcp: { value: 3400 }, tbt: { value: 150 }, cls: { value: 0.02 } }, resources: { summary: { bytes: 1_000_000, byType: { js: { bytes: 620 * 1024 } } } } };
   const r = evaluateBudget(report, { values: BUDGET_PRESETS.good.values, enabled: ['performance', 'lcp', 'tbt', 'cls', 'weight', 'js'] });
   assert.deepEqual(r.over.map((x) => x.key).sort(), ['js', 'lcp', 'performance']);

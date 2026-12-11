@@ -16,11 +16,14 @@ export function createFileStore(dir) {
 
   async function load() {
     await ready;
+    let db;
     try {
-      return JSON.parse(await readFile(indexFile, 'utf8'));
+      db = JSON.parse(await readFile(indexFile, 'utf8'));
     } catch {
-      return { scans: [], projects: [], reports: [], recommendations: [] };
+      db = {};
     }
+    for (const k of ['scans', 'projects', 'reports', 'recommendations', 'schedules', 'budgets', 'alerts']) db[k] ||= [];
+    return db;
   }
   function mutate(fn) {
     const next = lock.then(async () => {
@@ -136,6 +139,102 @@ export function createFileStore(dir) {
         db.recommendations = db.recommendations.filter((r) => !(r.id === id && own(r, userId)));
         return before !== db.recommendations.length;
       });
+    },
+
+    // ---- Automatic scans
+    async getProjectById(id) {
+      const db = await load();
+      return db.projects.find((p) => p.id === id) || null;
+    },
+    async listSchedules({ userId }) {
+      const db = await load();
+      return db.schedules.filter((r) => own(r, userId));
+    },
+    async getSchedule(projectId, { userId }) {
+      const db = await load();
+      return db.schedules.find((r) => r.project_id === projectId && own(r, userId)) || null;
+    },
+    async upsertSchedule({ userId, projectId, ...fields }) {
+      return mutate((db) => {
+        let row = db.schedules.find((r) => r.project_id === projectId && own(r, userId));
+        if (!row) {
+          row = { id: randomUUID(), user_id: userId, project_id: projectId, created_at: new Date().toISOString() };
+          db.schedules.push(row);
+        }
+        Object.assign(row, fields);
+        return { ...row };
+      });
+    },
+    async deleteSchedule(projectId, { userId }) {
+      return mutate((db) => {
+        const before = db.schedules.length;
+        db.schedules = db.schedules.filter((r) => !(r.project_id === projectId && own(r, userId)));
+        return before !== db.schedules.length;
+      });
+    },
+    async dueSchedules({ now, limit = 10 }) {
+      const db = await load();
+      return db.schedules
+        .filter((r) => r.enabled && r.next_run_at && r.next_run_at <= now)
+        .sort((a, b) => a.next_run_at.localeCompare(b.next_run_at))
+        .slice(0, limit);
+    },
+    async updateSchedule(id, fields) {
+      return mutate((db) => {
+        const row = db.schedules.find((r) => r.id === id);
+        if (row) Object.assign(row, fields);
+        return row ? { ...row } : null;
+      });
+    },
+
+    // ---- Budgets
+    async listBudgets({ userId }) {
+      const db = await load();
+      return db.budgets.filter((r) => own(r, userId)).map(({ user_id, ...r }) => r);
+    },
+    async saveBudget({ userId, site, values, enabled }) {
+      return mutate((db) => {
+        db.budgets = db.budgets.filter((r) => !(r.site === site && own(r, userId)));
+        const row = { user_id: userId, site, values, enabled, updated_at: new Date().toISOString() };
+        db.budgets.push(row);
+        const { user_id, ...out } = row;
+        return out;
+      });
+    },
+    async deleteBudget({ userId, site }) {
+      await mutate((db) => { db.budgets = db.budgets.filter((r) => !(r.site === site && own(r, userId))); });
+      return true;
+    },
+
+    // ---- Alerts
+    async createAlert(row) {
+      const full = { id: randomUUID(), read: false, emailed: false, details: {}, created_at: new Date().toISOString(), ...row };
+      await mutate((db) => {
+        db.alerts.unshift(full);
+        db.alerts = db.alerts.slice(0, 1000);
+      });
+      return full;
+    },
+    async updateAlert(id, fields) {
+      return mutate((db) => {
+        const row = db.alerts.find((r) => r.id === id);
+        if (row) Object.assign(row, fields);
+        return row ? { ...row } : null;
+      });
+    },
+    async listAlerts({ userId, limit = 50 }) {
+      const db = await load();
+      return db.alerts.filter((r) => own(r, userId)).slice(0, limit);
+    },
+    async markAlertsRead({ userId, ids }) {
+      await mutate((db) => {
+        db.alerts.forEach((r) => { if (own(r, userId) && (!ids?.length || ids.includes(r.id))) r.read = true; });
+      });
+      return true;
+    },
+
+    async getUserEmail() {
+      return process.env.ALERT_EMAIL_TO || null;
     },
   };
 }

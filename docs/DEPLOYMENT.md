@@ -3,7 +3,7 @@
 ## 1. Supabase (database + auth)
 
 1. Create a Supabase project.
-2. Run `supabase/schema.sql` in the SQL editor.
+2. Run `supabase/schema.sql` in the SQL editor. (Existing databases: run the files in `supabase/migrations/` that are newer than your setup, e.g. `2026-12-11_auto_scan_alerts.sql` for automatic scans, budgets and alerts.)
 3. Collect: Project URL, `anon` key (public), `service_role` key (secret).
 
 ## 2. Worker (Docker / VM – not Vercel)
@@ -39,10 +39,15 @@ The worker must use the same Supabase credentials as the API, because it saves t
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | browser (public) |
 | `CORS_ORIGINS` | your Vercel domain(s) |
 | `PAGESPEED_API_KEY` | optional on Vercel (used by the worker) |
+| `CRON_SECRET` | long random string – enables the daily automatic-scan cron (`/api/cron/auto-scan`) |
+| `RESEND_API_KEY` | optional – sends alert emails via [Resend](https://resend.com) |
+| `ALERT_EMAIL_FROM` | sender on a domain verified in Resend, e.g. `SpeedLab <alerts@example.com>` |
+| `APP_URL` | optional – base URL for links in emails (default: Vercel production URL) |
 
 3. Deploy. Check **Settings → System status** in the dashboard.
 
 Notes:
+- Automatic scans: `vercel.json` registers a cron job (`0 3 * * *`, daily at 03:00 UTC). Vercel calls it with `Authorization: Bearer $CRON_SECRET`; each run scans the projects that are due (about 4 per run on the 300 s function limit).
 - Vercel Functions limit request bodies to about 4.5 MB, so project uploads are capped at 4 MB on Vercel. Self-host the API (`npm run start:server`) for uploads up to 25 MB.
 - Rate limits are in-memory per function instance. For strict global limits, put a shared store (e.g. Upstash Redis) behind `express-rate-limit`.
 - Without Supabase on Vercel, data would go to the ephemeral `/tmp`. Always configure Supabase in production.

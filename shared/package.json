@@ -14,6 +14,7 @@
     "./store": "./src/store/index.js",
     "./upload": "./src/upload/index.js",
     "./format": "./src/format.js",
+    "./budget": "./src/budget.js",
     "./imagePlan": "./src/analysis/imagePlan.js",
     "./images": "./src/images/convert.js"
   },

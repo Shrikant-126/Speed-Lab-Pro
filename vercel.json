@@ -10,6 +10,12 @@
       "includeFiles": "node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm"
     }
   },
+  "crons": [
+    {
+      "path": "/api/cron/auto-scan",
+      "schedule": "0 3 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
