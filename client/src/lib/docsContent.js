@@ -60,6 +60,8 @@ export const DOCS = [
             ['Hosting', 'Vercel', 'Hosts the dashboard and the API; every push to GitHub “main” deploys automatically in about 1–2 minutes.'],
             ['Code hosting', 'GitHub', 'Source code, history, and the trigger for Vercel deployments.'],
             ['Image measurement', 'Sharp (server)', 'Re-encodes images to measure real WebP/AVIF/compressed sizes – savings are measured, not guessed.'],
+            ['CSS tools & CLS checker', 'htmlparser2 + css-select, css-tree + csso (server)', 'Parse the page HTML and stylesheets, match every CSS rule against the page to build critical CSS and remove unused rules, and find images/embeds without reserved space.'],
+            ['Font tools', 'subset-font (HarfBuzz WASM) + fontverter (server)', 'Convert TTF/OTF/WOFF to WOFF2 and remove unused characters; download Google Fonts for self-hosting.'],
             ['In-browser tools', 'jSquash (Squoosh WASM codecs), ffmpeg.wasm', 'Convert images and compress videos inside your browser – files are not uploaded.'],
             ['Reports & exports', 'jsPDF, ExcelJS', 'jsPDF creates the PDF reports in the browser; ExcelJS powers the SEO checks Excel export/import.'],
           ],
@@ -101,6 +103,8 @@ export const DOCS = [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
           { p: '“Since your last scan” (shown when the same URL and device was scanned before): performance score before → after, FCP, LCP, TBT, CLS and Speed Index with “faster / slower / no real change”, the problems fixed since the last scan and any new problems. “Full comparison” opens the before/after comparison in Scan History; “Fix checklist” opens Optimization Suggestions → Detailed issues.' },
+          { p: '“Performance budget”: limits for this website – performance score (at least), FCP, LCP, TBT, CLS, Speed Index, page weight, JavaScript, CSS, image, font and third-party size and number of requests (at most). Each limit shows the scan’s value, the limit, a bar and a green tick or red warning; the header shows “N over budget” or “All within budget”. Until you set your own, the Google “Good” limits are used (score 90, LCP 2.5 s, TBT 200 ms, CLS 0.1, page 1.6 MB, JS 400 KB). “Edit budget” switches limits on/off, changes values (s, ms, KB, MB) and offers presets: Google “Good”, Strict and Relaxed; “Reset to default” removes your limits. Budgets are saved in this browser per website (mobile and desktop scans are checked against the same limits).' },
+          { example: 'Example: budget LCP ≤ 2.5 s and JavaScript ≤ 400 KB → scan has LCP 3.4 s and JS 620 KB → card shows “2 over budget”, and the Website Analyzer result shows “Over budget (2): LCP 3.4 s (limit 2.5 s) · JavaScript size 620 KB (limit 400 KB)”.' },
           { example: 'Example: Performance 58 → 74 (+16), LCP 4.2 s → 2.6 s ▼ faster, “Fixed since last scan: Render-blocking stylesheets, Unused CSS”.' },
           { p: 'Metric colours: green = good, yellow = needs improvement, red = poor (page weight: up to 1.6 MB green, up to 4 MB yellow). Click a metric to jump to its fix: FCP, LCP, TBT, CLS and INP open the matching “Why is each metric slow?” tab in Core Web Vitals, Speed Index opens Optimization Suggestions and Page weight opens Network Analysis.' },
           { example: 'Example: score 65, LCP 2.93 s (orange), TBT 1.10 s (red) → the page shows content reasonably fast but JavaScript freezes it; start with the JavaScript Analyzer.' },
@@ -110,7 +114,7 @@ export const DOCS = [
         id: 'p-analyzer', title: 'Website Analyzer', path: '/analyzer', summary: "Start a scan for Mobile, Desktop or both and follow its progress.",
         blocks: [
           { p: 'Start a scan: enter the URL, choose Mobile, Desktop or Both, then Analyze now. Progress for each device is shown live; results appear below with a Mobile vs Desktop comparison.' },
-          { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).'] },
+          { list: ['The URL and device choice are remembered until you change them or press Reset.', 'You must be signed in to scan.', 'Limit: 100 scans per hour per user (adjustable with SCAN_RATE_LIMIT).', 'After a scan, each result card warns “Over budget (N)” with the broken limits when the website has a performance budget (Overview → Performance budget); “Open budget” jumps there.'] },
           { p: 'Project dropdown (shown once you have projects): the scan is saved inside that project – a folder for one website or client. Choosing a project fills in its URL; typing or pasting a URL selects that website’s project automatically (http/https and www are ignored). If the URL and the project do not match, a warning offers “Use project URL” or “Save without project”. Projects only label scans – they do not change the results.' },
           { example: 'Example: https://www.winyahbayclub.com + Both → two results cards (mobile and desktop) with scores and metrics.' },
         ],
@@ -130,6 +134,17 @@ export const DOCS = [
           { p: '“Why is each metric slow?” has a tab per metric – CLS, LCP, INP/TBT, FCP, TTFB – listing the exact elements or files Lighthouse blamed, cut out of the page screenshot, with the cause and the fix.' },
           { p: 'Each culprit has a “How to do it” button with step-by-step instructions and copy-ready code for your platform (WordPress: plugin settings + functions.php; Shopify: theme.liquid before/after; otherwise HTML), filled with the real file name, plus links to the right SpeedLab tool.' },
           { example: 'Example: CLS tab shows a banner image outlined in red with “Image without width/height – add width and height attributes”.' },
+          { p: '“CLS debugger” card (below it):' },
+          {
+            table: {
+              head: ['Tab', 'What it shows'],
+              rows: [
+                ['Shift map', 'The page screenshot with every element that shifted outlined in red and numbered, and elements that can shift (images without width/height) in orange. Hover a box or a list row to highlight its partner; each row has the selector, cause and fix.'],
+                ['Missing sizes', 'Checks the live page HTML (sign-in required) for images, videos and iframes without width/height, ad slots without a reserved height and empty widget containers (reviews, banners) that JavaScript fills later. Image sizes are measured, so each item has Before and After code with the real width and height (and loading="lazy" removed for images on the first screen); embeds get an aspect-ratio box, ad slots and widgets a min-height. Also gives one CSS rule (img, video { max-width:100%; height:auto }) to keep images responsive. Items on the first screen are listed first.'],
+              ],
+            },
+          },
+          { example: 'Example: Missing sizes → <img src="/banner.webp" class="hero-img"> → After: <img src="/banner.webp" class="hero-img" width="1600" height="900"> · “Real size 1600 × 900px”.' },
         ],
       },
       {
@@ -179,8 +194,20 @@ export const DOCS = [
               ],
             },
           },
-          { list: ['Works without a browser: “first screen” is estimated from the element order (header, menu, hero first).', 'A warning is shown when the page is built by JavaScript (little HTML) – cleaned files are then unreliable.', 'Always keep a backup and test menus, sliders, pop-ups, forms and the cart before replacing the live files; then Retest.', 'Shares the upload limit: 30 runs per hour per user.'] },
+          { list: ['Works without a browser: “first screen” is estimated from the element order (header, menu, hero first).', 'A warning is shown when the page is built by JavaScript (little HTML) – cleaned files are then unreliable.', 'Always keep a backup and test menus, sliders, pop-ups, forms and the cart before replacing the live files; then Retest.', 'Shares the upload limit (30 runs per hour per user) with the font tools and the CLS checker.'] },
           { example: 'Example: theme.css 270 KB → cleaned 72 KB (73% removed); critical CSS 21 KB inlined → render-blocking CSS gone, FCP and LCP drop.' },
+          { p: '“Fix it: Font tools” card (below Web fonts):' },
+          {
+            table: {
+              head: ['Tab', 'What it does'],
+              rows: [
+                ['Font loading code', 'Built from this scan: preload tags for the 1–2 fonts requested first, font-display: swap for fonts that hide text, preconnect for Google Fonts and a size-adjusted fallback @font-face that stops the text jump when the font swaps in (better CLS).'],
+                ['Convert & subset', 'Upload TTF, OTF, WOFF or WOFF2 (up to 4 MB each, 10 at a time) → WOFF2. Keep only the characters you need: Latin, Latin + Latin Extended, Latin + Devanagari (Hindi/Marathi), all characters, or only the text you type. Shows family, weight, style and size before/after; download each file or a ZIP with fonts, fonts.css (@font-face with font-display: swap and unicode-range) and preload.html.'],
+                ['Self-host Google Fonts', 'Paste the fonts.googleapis.com URL from your site (found automatically from the scan when present) or family names like “Inter:wght@400;700, Roboto”, choose subsets, and download the WOFF2 files plus ready fonts.css and preload tags as a ZIP. Variable fonts are kept as one file with a weight range. Steps are shown for WordPress (OMGF / Perfmatters / WP Rocket or manual), Shopify and plain HTML.'],
+              ],
+            },
+          },
+          { example: 'Example: Arial Bold TTF 967 KB → Latin + Devanagari WOFF2 53 KB (−95%). Inter 400 + 700 from Google → one 47 KB latin file served from your own domain.' },
         ],
       },
       {
@@ -329,7 +356,7 @@ export const DOCS = [
             ['WORKER_URL, WORKER_SECRET', 'Vercel + worker', 'Connect the full Docker worker (enables Playwright).'],
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
-            ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads, broken-link checks and CSS tools (critical / unused CSS) per hour.'],
+            ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads, broken-link checks, CSS tools, font tools and the CLS checker – per hour.'],
           ],
         },
       },

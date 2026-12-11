@@ -30,7 +30,7 @@ test('every sidebar page has a documentation section', async () => {
 test('every tab label used in the pages is mentioned in the documentation', async () => {
   const DOCS = await loadDocs();
   const docsText = DOCS.map(flatText).join(' ');
-  const files = [...readdirSync(join(root, 'pages')).map((f) => `pages/${f}`), 'components/ResourceHints.jsx', 'components/ImagePreloadPlan.jsx', 'components/codegen/DelayBuilder.jsx', 'components/CssOptimizer.jsx'];
+  const files = [...readdirSync(join(root, 'pages')).map((f) => `pages/${f}`), 'components/ResourceHints.jsx', 'components/ImagePreloadPlan.jsx', 'components/codegen/DelayBuilder.jsx', 'components/CssOptimizer.jsx', 'components/FontTools.jsx', 'components/ClsTools.jsx'];
   const missing = [];
   for (const f of files) {
     const src = read(f);

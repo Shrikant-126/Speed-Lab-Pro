@@ -9,6 +9,7 @@
     "./analysis": "./src/analysis/index.js",
     "./codegen": "./src/codegen/index.js",
     "./cssOptimize": "./src/codegen/cssOptimize.js",
+    "./clsCheck": "./src/codegen/clsCheck.js",
     "./net": "./src/net/index.js",
     "./store": "./src/store/index.js",
     "./upload": "./src/upload/index.js",

@@ -4,6 +4,7 @@ import { Sparkles, Globe, Gauge, Code2, ShieldCheck, ScanSearch, Smartphone, Mon
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { Card, CardHeader, Button, ProgressBar, ErrorState, Notice, Badge, IconChip, cx } from '../components/ui.jsx';
+import { BudgetAlert } from '../components/BudgetCard.jsx';
 import ScoreGauge from '../components/ScoreGauge.jsx';
 import ScanMeter from '../components/ScanMeter.jsx';
 import SignInModal from '../components/SignInModal.jsx';
@@ -143,6 +144,7 @@ function ResultSummary({ report, baselineId, onRetest, scanning }) {
           );
         })}
       </div>
+      <BudgetAlert report={report} />
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800">
         <span>
           Sources: Lighthouse {report.sources.lighthouse ? `(${report.sources.lighthouse === 'psi' ? 'PageSpeed Insights' : 'local'} ${report.sources.lighthouseVersion || ''})` : 'unavailable'} · Field {report.sources.field ? 'CrUX' : 'unavailable'} · Browser {report.sources.pageInspection ? 'Playwright' : 'unavailable'} · Images {report.sources.imageProbe ? 'Sharp' : 'unavailable'}

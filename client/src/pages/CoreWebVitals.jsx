@@ -5,6 +5,8 @@ import RequireReport from '../components/RequireReport.jsx';
 import MetricCard from '../components/MetricCard.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import MetricDiagnosis from '../components/MetricDiagnosis.jsx';
+import ClsTools from '../components/ClsTools.jsx';
+import { useHashJump } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, RatingBadge, Notice, Badge, SourceTag } from '../components/ui.jsx';
 
 function Distribution({ d }) {
@@ -29,6 +31,7 @@ function Distribution({ d }) {
 const ISSUE_FOR = { lcp: ['lcp', 'images'], fcp: ['css', 'fonts'], ttfb: ['server'], cls: ['cls'], inp: ['javascript', 'third-party'], tbt: ['javascript', 'third-party'], si: ['images', 'css'] };
 
 export default function CoreWebVitals() {
+  useHashJump();
   return (
     <RequireReport title="Core Web Vitals">
       {(report) => {
@@ -71,6 +74,7 @@ export default function CoreWebVitals() {
             </Card>
 
             <MetricDiagnosis report={report} />
+            <ClsTools report={report} />
 
             <div>
               <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900 dark:text-white">

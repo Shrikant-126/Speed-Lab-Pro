@@ -18,8 +18,10 @@
     "cors": "^2.8.5",
     "express": "^4.21.1",
     "express-rate-limit": "^7.4.1",
+    "fontverter": "^2.1.0",
     "helmet": "^8.0.0",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "subset-font": "^2.10.0"
   },
   "optionalDependencies": {
     "sharp": "^0.33.5"

@@ -4,6 +4,7 @@ import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import ResourceHints from '../components/ResourceHints.jsx';
 import CssOptimizer from '../components/CssOptimizer.jsx';
+import FontTools from '../components/FontTools.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, Badge, EmptyState } from '../components/ui.jsx';
 
@@ -116,6 +117,8 @@ function CssPage({ report }) {
           <div className="p-5"><EmptyState icon={Type} title="No web fonts loaded" /></div>
         )}
       </Card>
+
+      <FontTools report={report} />
 
       <div className="space-y-3">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-white">CSS & font recommendations ({issues.length})</h2>

@@ -9,6 +9,8 @@ import ScoreGauge from '../components/ScoreGauge.jsx';
 import MetricCard from '../components/MetricCard.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import Slider3D from '../components/Slider3D.jsx';
+import BudgetCard from '../components/BudgetCard.jsx';
+import { useHashJump } from '../components/ResourceBreakdown.jsx';
 import GlowAreaChart from '../components/GlowAreaChart.jsx';
 import PageFilmstrip, { DeviceShot, finalShotOf } from '../components/PageFilmstrip.jsx';
 import { Card, CardHeader, Badge, Stat, Button, Notice, Tabs, cx } from '../components/ui.jsx';
@@ -331,6 +333,7 @@ function DeviceCompare({ reports }) {
 
 export default function Overview() {
   const { reports } = useApp();
+  useHashJump();
   return (
     <RequireReport title="the overview">
       {(report) => {
@@ -356,6 +359,7 @@ export default function Overview() {
           <div className="space-y-6">
             <Hero report={report} />
             <SinceLastScan report={report} />
+            <BudgetCard report={report} />
             <PageFilmstrip report={report} reports={reports} />
             {report.warnings?.filter((w) => !w.startsWith('Lite scan (Vercel)')).length > 0 && (
               <Notice tone="warn">

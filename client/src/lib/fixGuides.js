@@ -151,7 +151,7 @@ function fontDisplay(url, platform) {
         ? { title: 'Google Fonts link', language: 'html', code: '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">' }
         : { title: '@font-face', language: 'css', code: `@font-face {\n  font-family: 'YourFont';\n  src: url('${isUrl(url) ? url : 'your-font.woff2'}') format('woff2');\n  font-display: swap;\n}` },
     ],
-    links: [{ label: 'Open CSS Analyzer – web fonts', to: '/css' }],
+    links: [{ label: 'Font tools (convert, self-host, preload code)', to: '/css#font-tools' }],
   };
 }
 
@@ -177,34 +177,34 @@ function clsGuide(item) {
     return {
       steps: ['Add width and height attributes with the image’s real size (CSS can still make it responsive).', 'Or give its container a CSS aspect-ratio.'],
       code: [{ title: 'HTML', language: 'html', code: '<img src="photo.webp" width="800" height="600" alt="" style="height:auto;max-width:100%">' }],
-      links: [],
+      links: [{ label: 'Get the fixed tags with real sizes (CLS debugger)', to: '/core-web-vitals#cls-tools' }],
     };
   }
   if (/font/i.test(c)) {
     return {
       steps: ['Preload the font used above the fold.', 'Use font-display: optional, or a size-adjusted fallback so the text does not jump when the font arrives.'],
       code: [{ title: 'CSS', language: 'css', code: "@font-face {\n  font-family: 'YourFont Fallback';\n  src: local('Arial');\n  size-adjust: 105%;\n  ascent-override: 92%;\n}\nbody { font-family: 'YourFont', 'YourFont Fallback', sans-serif; }" }],
-      links: [],
+      links: [{ label: 'Font tools – preload & fallback code', to: '/css#font-tools' }],
     };
   }
   if (/popup/i.test(c)) {
     return {
       steps: ['Show the popup as a fixed overlay that never pushes page content.', 'Animate it with opacity/transform, and open it after user interaction or a delay instead of during load.'],
       code: [{ title: 'CSS', language: 'css', code: '.popup { position: fixed; inset: auto 16px 16px auto; transform: translateY(20px); opacity: 0; transition: transform .3s, opacity .3s; }\n.popup.is-open { transform: none; opacity: 1; }' }],
-      links: [],
+      links: [{ label: 'Open the shift map', to: '/core-web-vitals#cls-tools' }],
     };
   }
   if (/animation/i.test(c)) {
     return {
       steps: ['Animate only transform and opacity – never top, left, height, width or margin.'],
       code: [{ title: 'CSS', language: 'css', code: '/* before */ .box { transition: top .3s; }\n/* after  */ .box { transition: transform .3s; } .box.moved { transform: translateY(20px); }' }],
-      links: [],
+      links: [{ label: 'Open the shift map', to: '/core-web-vitals#cls-tools' }],
     };
   }
   return {
     steps: ['Find the element that appears or grows late (banner, slider, reviews/app widget, announcement bar).', 'Reserve its space from the start with a fixed min-height (or aspect-ratio), or render it in the initial HTML.'],
     code: [{ title: 'CSS', language: 'css', code: '.announcement-bar, .hero-slider, .reviews-widget {\n  min-height: 48px; /* use the element’s real height */\n}' }],
-    links: [],
+    links: [{ label: 'Open the shift map', to: '/core-web-vitals#cls-tools' }],
   };
 }
 
