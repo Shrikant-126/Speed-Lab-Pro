@@ -52,8 +52,9 @@ function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
       alertsChanged();
       onSaved();
       const scores = out.results.map((r) => `${r.strategy}: ${r.error ? 'failed' : r.score ?? '–'}${r.delta ? ` (${r.delta > 0 ? '+' : ''}${r.delta})` : ''}`).join(', ');
-      const mail = out.emailed ? ' Email sent.' : out.emailError ? ` Email not sent – ${out.emailError}` : '';
-      setMsg({ tone: out.status === 'ok' ? 'info' : 'warn', text: `Scan finished – ${scores}.${mail}` });
+      const sent = out.emailedTo?.length ? ` Email sent to ${out.emailedTo.join(', ')}.` : '';
+      const notSent = out.emailError ? ` Email not sent – ${out.emailError}` : '';
+      setMsg({ tone: out.status === 'ok' && !out.emailError ? 'info' : 'warn', text: `Scan finished – ${scores}.${sent}${notSent}` });
     } catch (e) {
       setMsg({ tone: 'warn', text: e.message });
     } finally {
@@ -107,9 +108,11 @@ function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
         {f.email_alerts && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="min-w-0">
-              <span className={label}>Send to</span>
-              <input className="input w-full" type="email" placeholder={email?.account || 'Your account email'} value={f.alert_email} onChange={(e) => set('alert_email')(e.target.value)} maxLength={254} />
-              <p className="mt-1 text-xs text-slate-500">Empty = your account email{email?.account ? ` (${email.account})` : ''}.</p>
+              <span className={label}>Also send to (optional)</span>
+              <input className="input w-full" type="text" inputMode="email" placeholder="team@example.com, client@example.com" value={f.alert_email} onChange={(e) => set('alert_email')(e.target.value)} maxLength={600} />
+              <p className="mt-1 break-words text-xs text-slate-500">
+                Alerts always go to your login email{email?.account ? ` (${email.account})` : ''}. Add up to 5 more addresses, separated by commas.
+              </p>
             </div>
             <div>
               <span className={label}>When</span>
@@ -119,7 +122,10 @@ function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
           </div>
         )}
         {f.email_alerts && email && !email.configured && (
-          <Notice tone="warn">Email sending is not set up on the server yet (RESEND_API_KEY). Alerts still appear under the bell icon.</Notice>
+          <Notice tone="warn">Email sending is not set up on the server yet (Gmail SMTP or RESEND_API_KEY). Alerts still appear under the bell icon.</Notice>
+        )}
+        {f.email_alerts && email?.provider === 'resend' && (
+          <Notice>Emails are sent with Resend without a verified domain, so only the Resend account’s own address receives them. Set up Gmail SMTP (see Documentation → Configuration) to email any address.</Notice>
         )}
       </div>
 
@@ -170,6 +176,7 @@ export function AutoScans({ projects }) {
                       {s?.last_run_at && (
                         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                           Last run {when(s.last_run_at)} {st && <Badge tone={st[0]}>{st[1]}</Badge>}
+                          {/(^|· )email:/.test(s.last_error || '') && <Badge tone="red">Email failed</Badge>}
                           {s.last_error && <span className="break-all text-rose-600 dark:text-rose-400">{s.last_error}</span>}
                         </p>
                       )}

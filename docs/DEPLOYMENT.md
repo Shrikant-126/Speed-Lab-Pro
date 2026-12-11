@@ -40,7 +40,8 @@ The worker must use the same Supabase credentials as the API, because it saves t
 | `CORS_ORIGINS` | your Vercel domain(s) |
 | `PAGESPEED_API_KEY` | optional on Vercel (used by the worker) |
 | `CRON_SECRET` | long random string – enables the daily automatic-scan cron (`/api/cron/auto-scan`) |
-| `RESEND_API_KEY` | optional – sends alert emails via [Resend](https://resend.com) |
+| `SMTP_USER`, `SMTP_PASS` | optional – alert emails via Gmail SMTP (Gmail address + Google App Password); can email anyone without a domain. Optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` |
+| `RESEND_API_KEY` | optional alternative – alert emails via [Resend](https://resend.com) (without a verified domain only to the Resend account email) |
 | `ALERT_EMAIL_FROM` | sender on a domain verified in Resend, e.g. `SpeedLab <alerts@example.com>` |
 | `APP_URL` | optional – base URL for links in emails (default: Vercel production URL) |
 

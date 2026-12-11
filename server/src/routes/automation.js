@@ -7,11 +7,10 @@ import { BUDGET_ITEMS } from '@speedlab/shared/budget';
 import { requireUser } from '../middleware/auth.js';
 import { scanLimiter } from '../middleware/limits.js';
 import { nextRunAt, runSchedule, runDueSchedules } from '../lib/autoScan.js';
-import { emailConfigured } from '../lib/email.js';
+import { emailConfigured, emailProvider, parseEmails } from '../lib/email.js';
 
 const router = Router();
 const UUID = /^[0-9a-f-]{36}$/i;
-const EMAIL = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i;
 const SITE = /^[a-z0-9.-]{1,253}(:\d{1,5})?$/i;
 const BUDGET_KEYS = new Set(BUDGET_ITEMS.map((i) => i.key));
 
@@ -41,7 +40,7 @@ export async function cronHandler(req, res, next) {
 // ---------------------------------------------------------------- schedules
 router.get('/schedules', requireUser, async (req, res, next) => {
   try {
-    res.json({ schedules: await getStore().listSchedules({ userId: req.user.id }), email: { configured: emailConfigured(), account: req.user.email || null } });
+    res.json({ schedules: await getStore().listSchedules({ userId: req.user.id }), email: { configured: emailConfigured(), provider: emailProvider(), account: req.user.email || null } });
   } catch (err) {
     next(err);
   }
@@ -73,9 +72,10 @@ router.put('/schedules/:projectId', requireUser, async (req, res, next) => {
       alert_mode: b.alert_mode === 'always' ? 'always' : 'problems',
       drop_threshold: Math.min(Math.max(Math.round(Number(b.drop_threshold) || 5), 1), 50),
     };
-    const email = typeof b.alert_email === 'string' ? b.alert_email.trim() : '';
-    if (email && !EMAIL.test(email)) return bad(res, 'Invalid email address');
-    fields.alert_email = email || null;
+    const extra = parseEmails(typeof b.alert_email === 'string' ? b.alert_email : '');
+    if (extra.invalid.length) return bad(res, `Invalid email address: ${extra.invalid.slice(0, 3).join(', ')}`);
+    if (extra.tooMany) return bad(res, 'Up to 5 extra email addresses');
+    fields.alert_email = extra.valid.join(', ') || null;
     fields.next_run_at = fields.enabled ? nextRunAt(fields) : null;
     const row = await getStore().upsertSchedule({ userId: req.user.id, projectId: req.params.projectId, ...fields });
     return res.json(row);

@@ -53,3 +53,11 @@ test('buildEmail escapes content and flags problems', () => {
   const ok = buildEmail({ siteUrl: 'https://x.com', results: [{ strategy: 'mobile', report: report(95), alerts: [], delta: 1 }] });
   assert.equal(ok.problems, false);
 });
+
+test('parseEmails: comma list, dedupe, invalid and limit', async () => {
+  const { parseEmails } = await import('../../server/src/lib/email.js');
+  assert.deepEqual(parseEmails('A@x.com, b@y.org; a@x.com').valid, ['a@x.com', 'b@y.org']);
+  assert.deepEqual(parseEmails('ok@x.com, nope').invalid, ['nope']);
+  assert.equal(parseEmails('').valid.length, 0);
+  assert.ok(parseEmails('1@a.com,2@a.com,3@a.com,4@a.com,5@a.com,6@a.com').tooMany);
+});

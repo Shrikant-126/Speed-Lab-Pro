@@ -6,7 +6,7 @@ import { normalizeUrl, validatePublicUrl } from '@speedlab/shared/net';
 import { budgetFor, evaluateBudget, siteKeyOf } from '@speedlab/shared/budget';
 import { formatMetric } from '@speedlab/shared/format';
 import { createJob, getJob } from '../workerClient.js';
-import { sendEmail, emailConfigured } from './email.js';
+import { sendEmail, emailConfigured, parseEmails } from './email.js';
 
 const DAY = 86_400_000;
 
@@ -200,28 +200,36 @@ export async function runSchedule(schedule, { deadline = Date.now() + 250_000 } 
   const email = buildEmail({ siteUrl: project.url, projectName: project.name, results });
   const status = results.every((r) => r.error) ? 'error' : email.problems ? 'problems' : 'ok';
 
-  // Email
-  let emailed = false;
+  // Email: always the login (account) email, plus every address in "Also send to".
+  let emailedTo = [];
+  const failed = [];
   let emailError = null;
   if (schedule.email_alerts && (schedule.alert_mode === 'always' || email.problems)) {
-    const to = schedule.alert_email || (await store.getUserEmail(userId));
-    if (!emailConfigured()) emailError = 'Email is not configured on the server (RESEND_API_KEY).';
-    else if (!to) emailError = 'No email address for this account.';
+    const account = await store.getUserEmail(userId);
+    const recipients = [...new Set([account, ...parseEmails(schedule.alert_email).valid].filter(Boolean).map((e) => e.toLowerCase()))];
+    if (!emailConfigured()) emailError = 'Email is not configured on the server (SMTP or RESEND_API_KEY).';
+    else if (!recipients.length) emailError = 'No email address for this account.';
     else {
-      try {
-        await sendEmail({ to, subject: email.subject, html: email.html, text: email.text });
-        emailed = true;
-        await Promise.all(created.map((a) => store.updateAlert(a.id, { emailed: true }).catch(() => {})));
-      } catch (err) {
-        emailError = err.message;
+      // One email per recipient so one rejected address never blocks the others.
+      for (const to of recipients) {
+        try {
+          await sendEmail({ to, subject: email.subject, html: email.html, text: email.text });
+          emailedTo.push(to);
+        } catch (err) {
+          failed.push(`${to}: ${err.message}`);
+        }
       }
+      if (failed.length) emailError = failed.join(' · ');
+      if (emailedTo.length) await Promise.all(created.map((a) => store.updateAlert(a.id, { emailed: true }).catch(() => {})));
     }
   }
+  const emailed = emailedTo.length > 0;
 
   const errors = [...results.filter((r) => r.error).map((r) => `${r.strategy}: ${r.error}`), emailError && `email: ${emailError}`].filter(Boolean);
   return {
     status,
     emailed,
+    emailedTo,
     emailError,
     error: errors.join(' · ') || null,
     alerts: created,

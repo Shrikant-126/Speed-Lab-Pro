@@ -21,6 +21,7 @@
     "fontverter": "^2.1.0",
     "helmet": "^8.0.0",
     "multer": "^2.0.2",
+    "nodemailer": "^10.6.6",
     "subset-font": "^2.10.0"
   },
   "optionalDependencies": {
