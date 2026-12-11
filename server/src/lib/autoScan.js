@@ -5,6 +5,7 @@ import { getStore } from '@speedlab/shared/store';
 import { normalizeUrl, validatePublicUrl } from '@speedlab/shared/net';
 import { budgetFor, evaluateBudget, siteKeyOf } from '@speedlab/shared/budget';
 import { formatMetric } from '@speedlab/shared/format';
+import { rateMetric, rateScore } from '@speedlab/shared/thresholds';
 import { createJob, getJob } from '../workerClient.js';
 import { sendEmail, emailConfigured, parseEmails } from './email.js';
 
@@ -81,8 +82,75 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
-function scoreColor(v) {
-  return v >= 90 ? '#0c9d58' : v >= 50 ? '#e67700' : '#d93025';
+// Rating colours (same thresholds as the dashboard): text colour + light background.
+const TONE = {
+  good: { fg: '#0a7f48', bg: '#e7f7ee', border: '#b7e6cb', label: 'Good' },
+  'needs-improvement': { fg: '#b25e00', bg: '#fff4e0', border: '#ffd89c', label: 'Needs work' },
+  poor: { fg: '#c5221f', bg: '#fdecea', border: '#f6c1bd', label: 'Poor' },
+  unavailable: { fg: '#5f6b7a', bg: '#f1f3f6', border: '#dde2e8', label: '–' },
+};
+const PRIORITY_COLOR = { critical: '#c5221f', high: '#e8710a', medium: '#d69e00', low: '#5f6b7a' };
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+function deltaPill(delta) {
+  if (delta === null || delta === undefined) return '<span style="font-size:12px;color:#8a94a3">first automatic scan</span>';
+  if (delta === 0) return '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f3f6;color:#5f6b7a;font-size:12px;font-weight:600">no change</span>';
+  const up = delta > 0;
+  return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:${up ? '#e7f7ee' : '#fdecea'};color:${up ? '#0a7f48' : '#c5221f'};font-size:12px;font-weight:600">${up ? '▲ +' : '▼ '}${delta} vs last scan</span>`;
+}
+
+function metricTile(key, value) {
+  const t = TONE[rateMetric(key, value)];
+  return `<td width="25%" style="padding:4px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:${t.bg};border:1px solid ${t.border};border-radius:10px">
+<tr><td style="padding:10px 10px 9px;font-family:${FONT}">
+<div style="font-size:11px;font-weight:700;letter-spacing:.04em;color:#5f6b7a">${key.toUpperCase()}</div>
+<div style="font-size:18px;font-weight:700;color:${t.fg};margin-top:2px">${esc(typeof value === 'number' ? formatMetric(key, value) : '–')}</div>
+<div style="font-size:11px;color:${t.fg};margin-top:1px">${t.label}</div>
+</td></tr></table></td>`;
+}
+
+function deviceCard(r, base) {
+  const device = r.strategy === 'desktop' ? 'Desktop' : 'Mobile';
+  if (r.error) {
+    return `<tr><td style="padding:8px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #f6c1bd;border-radius:12px;background:#fdecea">
+<tr><td style="padding:16px;font-family:${FONT};color:#c5221f"><b>${device}: scan failed</b><br><span style="font-size:13px">${esc(r.error)}</span></td></tr></table></td></tr>`;
+  }
+  const score = r.report.scores?.performance;
+  const t = TONE[rateScore(score)];
+  const lab = r.report.lab || {};
+  const metrics = ['fcp', 'lcp', 'tbt', 'cls'].map((k) => metricTile(k, lab[k]?.value)).join('');
+  const over = r.over?.length
+    ? `<tr><td style="padding:12px 16px 0;font-family:${FONT}">
+<div style="font-size:13px;font-weight:700;color:#b25e00;margin-bottom:4px">Over budget</div>
+${r.over.map((o) => `<div style="font-size:13px;color:#3c4654;padding:2px 0">• ${esc(o.label)}: <b style="color:#c5221f">${esc(o.fmt(o.value))}</b> <span style="color:#8a94a3">(limit ${esc(o.fmt(o.limit))})</span></div>`).join('')}
+</td></tr>`
+    : '';
+  const issues = (r.report.issues || []).slice(0, 3);
+  const top = issues.length
+    ? `<tr><td style="padding:12px 16px 0;font-family:${FONT}">
+<div style="font-size:13px;font-weight:700;color:#1f2733;margin-bottom:4px">Top issues</div>
+${issues.map((i) => `<div style="font-size:13px;color:#3c4654;padding:3px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${PRIORITY_COLOR[i.priority] || '#8a94a3'};margin-right:6px"></span>${esc(i.title)}</div>`).join('')}
+</td></tr>`
+    : '';
+  const link = r.scanId
+    ? `<tr><td style="padding:14px 16px 16px"><a href="${base}/history?open=${encodeURIComponent(r.scanId)}" style="display:inline-block;background:#4f46e5;color:#ffffff;text-decoration:none;font-family:${FONT};font-size:13px;font-weight:600;padding:9px 16px;border-radius:8px">Open the full ${device.toLowerCase()} report →</a></td></tr>`
+    : '<tr><td style="padding:8px"></td></tr>';
+  return `<tr><td style="padding:8px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e3e7ee;border-radius:12px;background:#ffffff">
+<tr><td style="padding:16px 16px 8px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td width="64" height="64" align="center" valign="middle" style="width:64px;height:64px;border-radius:50%;border:4px solid ${t.fg};background:${t.bg};font-family:${FONT};font-size:24px;font-weight:800;color:${t.fg}">${score ?? '–'}</td>
+<td style="padding-left:14px;font-family:${FONT}">
+<div style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#8a94a3;text-transform:uppercase">${device}</div>
+<div style="font-size:17px;font-weight:700;color:#1f2733;margin:2px 0 4px">Performance <span style="color:${t.fg}">${t.label === '–' ? '' : t.label}</span></div>
+${deltaPill(r.delta)}
+</td></tr></table>
+</td></tr>
+<tr><td style="padding:4px 12px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${metrics}</tr></table></td></tr>
+${over}${top}${link}
+</table></td></tr>`;
 }
 
 export function buildEmail({ siteUrl, projectName, results }) {
@@ -91,35 +159,40 @@ export function buildEmail({ siteUrl, projectName, results }) {
   const subject = `${problems ? '⚠️ ' : ''}SpeedLab: ${projectName || siteUrl} – ${results
     .map((r) => `${r.strategy} ${r.error ? 'failed' : r.report?.scores?.performance ?? '–'}`)
     .join(', ')}`;
-  const blocks = results.map((r) => {
-    const device = r.strategy === 'desktop' ? 'Desktop' : 'Mobile';
-    if (r.error) return `<h3 style="margin:20px 0 6px">${device}</h3><p style="color:#d93025">Scan failed: ${esc(r.error)}</p>`;
-    const s = r.report.scores?.performance;
-    const lab = r.report.lab || {};
-    const delta = r.delta === null || r.delta === undefined ? '' : ` <span style="font-size:13px;color:${r.delta < 0 ? '#d93025' : '#0c9d58'}">(${r.delta > 0 ? '+' : ''}${r.delta} vs last scan)</span>`;
-    const metrics = ['lcp', 'fcp', 'tbt', 'cls']
-      .filter((k) => typeof lab[k]?.value === 'number')
-      .map((k) => `<td style="padding:4px 14px 4px 0"><div style="font-size:11px;color:#666">${k.toUpperCase()}</div><b>${esc(formatMetric(k, lab[k].value))}</b></td>`)
-      .join('');
-    const over = r.over?.length
-      ? `<p style="margin:8px 0 2px"><b>Over budget:</b></p><ul style="margin:0;padding-left:18px">${r.over.map((o) => `<li>${esc(o.label)}: ${esc(o.fmt(o.value))} (limit ${esc(o.fmt(o.limit))})</li>`).join('')}</ul>`
-      : '';
-    const issues = (r.report.issues || []).slice(0, 3);
-    const top = issues.length
-      ? `<p style="margin:8px 0 2px"><b>Top issues:</b></p><ul style="margin:0;padding-left:18px">${issues.map((i) => `<li>${esc(i.title)}</li>`).join('')}</ul>`
-      : '';
-    const link = r.scanId ? `<p style="margin:10px 0 0"><a href="${base}/history?open=${encodeURIComponent(r.scanId)}">Open the full report →</a></p>` : '';
-    return `<h3 style="margin:20px 0 6px">${device}</h3>
-<p style="margin:0;font-size:28px;font-weight:700;color:${scoreColor(s)}">${s ?? '–'}${delta}</p>
-<table style="border-collapse:collapse;margin-top:6px"><tr>${metrics}</tr></table>${over}${top}${link}`;
-  });
-  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:auto;color:#1a1a1a">
-<h2 style="margin:0 0 4px">SpeedLab Pro – automatic scan</h2>
-<p style="margin:0;color:#555">${esc(projectName ? `${projectName} · ` : '')}<a href="${esc(siteUrl)}">${esc(siteUrl)}</a></p>
-${blocks.join('\n')}
-<hr style="margin:24px 0;border:none;border-top:1px solid #ddd">
-<p style="font-size:12px;color:#777">You get this email because automatic scans with email alerts are on for this project. Change it in SpeedLab Pro → Projects: <a href="${base}/projects">${base}/projects</a></p>
-</div>`;
+  const notes = results.flatMap((r) => (r.error ? [{ severity: 'critical', title: `${r.strategy === 'desktop' ? 'Desktop' : 'Mobile'} scan failed` }] : r.alerts));
+  const bad = notes.filter((a) => a.severity !== 'info');
+  const banner = bad.length
+    ? { bg: '#fff4e0', border: '#ffd89c', fg: '#8a4b00', icon: '⚠️', head: 'Needs your attention', items: bad.map((a) => a.title) }
+    : { bg: '#e7f7ee', border: '#b7e6cb', fg: '#0a6b3d', icon: '✅', head: 'All good – no new problems', items: notes.map((a) => a.title) };
+  const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#f2f4f8">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3e7ee">
+<tr><td style="background:#0b1020;background-image:linear-gradient(135deg,#0b1020,#1e1b4b);padding:18px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td width="44" valign="middle"><img src="${base}/icons/icon-192.png" width="40" height="40" alt="SpeedLab Pro" style="display:block;border-radius:10px;border:0"></td>
+<td valign="middle" style="padding-left:12px;font-family:${FONT}"><div style="font-size:18px;font-weight:800;color:#ffffff">SpeedLab Pro</div><div style="font-size:12px;color:#a5b4fc">Automatic scan report</div></td>
+<td align="right" valign="middle" style="font-family:${FONT};font-size:12px;color:#c7d2fe">${esc(date)}</td>
+</tr></table></td></tr>
+<tr><td style="padding:20px 24px 8px;font-family:${FONT}">
+<div style="font-size:20px;font-weight:800;color:#1f2733">${esc(projectName || siteUrl)}</div>
+<a href="${esc(siteUrl)}" style="font-size:13px;color:#4f46e5;text-decoration:none">${esc(siteUrl)}</a>
+</td></tr>
+${banner.items.length || bad.length ? `<tr><td style="padding:8px 24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${banner.bg};border:1px solid ${banner.border};border-radius:12px">
+<tr><td style="padding:12px 16px;font-family:${FONT};color:${banner.fg}"><div style="font-size:14px;font-weight:700">${banner.icon} ${banner.head}</div>
+${banner.items.map((x) => `<div style="font-size:13px;padding-top:3px">• ${esc(x)}</div>`).join('')}</td></tr></table></td></tr>` : ''}
+${results.map((r) => deviceCard(r, base)).join('\n')}
+<tr><td style="padding:12px 24px 4px;font-family:${FONT};font-size:12px;color:#5f6b7a">
+<span style="color:#0a7f48">●</span> Good &nbsp; <span style="color:#b25e00">●</span> Needs work &nbsp; <span style="color:#c5221f">●</span> Poor – Google’s Core Web Vitals thresholds
+</td></tr>
+<tr><td style="padding:16px 24px 22px;font-family:${FONT};font-size:12px;color:#8a94a3;border-top:1px solid #eef1f5">
+You get this email because automatic scans with email alerts are on for this project.<br>
+<a href="${base}/projects" style="color:#4f46e5;text-decoration:none">Change schedule or email settings</a> · SpeedLab Pro
+</td></tr>
+</table></td></tr></table></body></html>`;
   const text = results
     .map((r) => (r.error ? `${r.strategy}: scan failed – ${r.error}` : `${r.strategy}: score ${r.report.scores?.performance ?? '–'}${r.delta ? ` (${r.delta > 0 ? '+' : ''}${r.delta})` : ''}`))
     .join('\n');

@@ -49,7 +49,8 @@ test('buildEmail escapes content and flags problems', () => {
   assert.match(mail.subject, /Shop – mobile 60, desktop failed/);
   assert.ok(mail.html.includes('Reduce unused &lt;JavaScript&gt;'));
   assert.ok(mail.html.includes('/history?open=abc'));
-  assert.ok(mail.html.includes('(-20 vs last scan)'));
+  assert.ok(mail.html.includes('▼ -20 vs last scan'));
+  assert.ok(mail.html.includes('#c5221f')); // poor LCP 4.2 s is red
   const ok = buildEmail({ siteUrl: 'https://x.com', results: [{ strategy: 'mobile', report: report(95), alerts: [], delta: 1 }] });
   assert.equal(ok.problems, false);
 });
