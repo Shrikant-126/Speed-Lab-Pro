@@ -51,7 +51,7 @@ function renderBlockingCss(url, platform) {
 }, 10, 2 );`,
         },
       ],
-      links: [{ label: 'Build a WordPress plugin with async CSS', to: '/code-generator?tab=plugin' }],
+      links: [{ label: 'Open Code Generator', to: '/code-generator' }],
     };
   }
   if (platform === 'shopify') {
@@ -109,7 +109,7 @@ function renderBlockingJs(url, platform) {
 }, 99 );`,
         },
       ],
-      links: [{ label: 'Build a WordPress plugin that defers JS', to: '/code-generator?tab=plugin' }],
+      links: [{ label: 'Delay / lazy-load third-party scripts', to: '/code-generator?tab=delay' }],
     };
   }
   if (platform === 'shopify') {
@@ -161,7 +161,6 @@ function lcpGuide(item, platform) {
     'Make sure the hero/LCP image is a normal <img> in the HTML (not a CSS background or added by JavaScript).',
     'Do not lazy-load it: remove loading="lazy" and add fetchpriority="high".',
     'Serve a correctly sized WebP/AVIF file (Image Optimizer shows the right size and can create it).',
-    platform === 'wordpress' ? 'WordPress: Code Generator → WordPress plugin → “Prioritise & preload the LCP image” does this for you.' : null,
     platform === 'shopify' ? 'Shopify: in the hero section use image_tag with loading: "eager" and fetchpriority: "high".' : null,
   ].filter(Boolean);
   const code = [

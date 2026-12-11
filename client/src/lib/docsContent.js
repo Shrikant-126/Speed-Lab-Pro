@@ -16,7 +16,7 @@ export const DOCS = [
         list: [
           'Measures Core Web Vitals (LCP, CLS, INP) and lab metrics (FCP, TBT, Speed Index, TTFB).',
           'Finds the exact cause: oversized images, render-blocking CSS/JS, unused code, slow server, third-party scripts.',
-          'Generates fixes: resized/converted images, preload hints, delayed scripts, a WordPress optimisation plugin.',
+          'Generates fixes: resized/converted images, preload hints, delayed scripts and platform code (Shopify / WordPress / HTML).',
           'Checks SEO and tracking setup (meta tags, sitemap, schema, GTM/GA4, broken links).',
           'Creates client-ready PDF reports – mobile and desktop in one report.',
         ],
@@ -248,12 +248,11 @@ export const DOCS = [
                 ['Platform optimizer', 'Theme-specific placement for Shopify (Dawn, Prestige…) or WordPress (Elementor, Divi… + cache plugin), or JavaScript framework fixes (React, Next.js…).'],
                 ['Hosting & plugins', 'Detects your hosting from the server response headers and recommends the matching cache/CDN settings and plugins.'],
                 ['Delay / lazy scripts', 'Enter GTM/GA4/Pixel/chat/maps IDs and when each should load; get one <script> block per script plus HTML, JavaScript (.js file), WordPress or Shopify code.'],
-                ['WordPress plugin', 'Builds a small WordPress plugin (ZIP) with the chosen optimisations: lazy loading, LCP priority, defer/delay JS, Minify CSS, Minify JS (safe mode), Combine CSS (head) and Combine JS (footer), HTML minify and cleanup. Optimised files are cached in wp-content/uploads/speedlab-cache and removed when the plugin is deactivated; a “Never minify or combine” list excludes handles that break. Hidden for Shopify sites.'],
                 ['Upload project', 'Upload a .zip, files or a whole folder (HTML, Liquid, PHP, CSS, JS, images). SpeedLab proposes changes (minified CSS/JS, optimised images, markup fixes); you approve them and download the optimised project. Uploaded code is never executed.'],
               ],
             },
           },
-          { note: 'Only the tabs and code for the scanned site’s platform are shown: a Shopify store gets Shopify code, a WordPress site gets WordPress code. Any other site (custom, React/Next.js, Wix… or platform not detected) gets no Shopify or WordPress tabs at all – only HTML / JavaScript code and no WordPress plugin builder.' },
+          { note: 'Only the tabs and code for the scanned site’s platform are shown: a Shopify store gets Shopify code, a WordPress site gets WordPress code. Any other site (custom, React/Next.js, Wix… or platform not detected) gets no Shopify or WordPress tabs at all – only HTML / JavaScript code.' },
         ],
       },
       {

@@ -10,7 +10,6 @@ import { PageHeader, Tabs, Card, CardHeader, Select, Button, EmptyState, ErrorSt
 import { Link } from 'react-router-dom';
 import HostingPlugins from '../components/codegen/HostingPlugins.jsx';
 import DelayBuilder from '../components/codegen/DelayBuilder.jsx';
-import WpPluginBuilder from '../components/codegen/WpPluginBuilder.jsx';
 import { forPlatform } from '../lib/platform.js';
 
 // ---------------------------------------------------------------- From scan
@@ -395,20 +394,19 @@ export default function CodeGenerator() {
   const { report, reportsLoading } = useApp();
   const [tab, setTab] = useState(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
-    return ['scan', 'platform', 'hosting', 'delay', 'plugin', 'upload'].includes(t) ? t : 'scan';
+    return ['scan', 'platform', 'hosting', 'delay', 'upload'].includes(t) ? t : 'scan';
   });
   const mainTabs = forPlatform(report, [
     { key: 'scan', label: 'From scan' },
     { key: 'platform', label: 'Platform optimizer' },
     { key: 'hosting', label: 'Hosting & plugins' },
     { key: 'delay', label: 'Delay / lazy scripts' },
-    { key: 'wp-plugin', label: 'WordPress plugin' },
     { key: 'upload', label: 'Upload project' },
-  ]).map((t) => (t.key === 'wp-plugin' ? { ...t, key: 'plugin' } : t));
+  ]);
   const activeTab = mainTabs.some((t) => t.key === tab) ? tab : 'scan';
   return (
     <div>
-      <PageHeader icon={Code2} title="Code Generator" description="Generate optimized HTML, CSS, JavaScript, Shopify Liquid and WordPress code, delay third-party scripts, build a WordPress optimisation plugin, or optimize an uploaded project." />
+      <PageHeader icon={Code2} title="Code Generator" description="Generate optimized HTML, CSS, JavaScript, Shopify Liquid and WordPress code, delay third-party scripts, or optimize an uploaded project." />
       <Tabs
         className="mb-5"
         tabs={mainTabs}
@@ -417,7 +415,6 @@ export default function CodeGenerator() {
       />
       {activeTab === 'hosting' && (reportsLoading ? <Spinner /> : <HostingPlugins report={report} />)}
       {activeTab === 'delay' && (reportsLoading ? <Spinner /> : <DelayBuilder key={report?.id || 'none'} report={report} />)}
-      {activeTab === 'plugin' && (reportsLoading ? <Spinner /> : <WpPluginBuilder key={report?.id || 'none'} report={report} />)}
       {activeTab === 'upload' && <UploadProject />}
       {activeTab === 'platform' && (reportsLoading ? <Spinner /> : <PlatformOptimizer report={report} />)}
       {activeTab === 'scan' && (reportsLoading ? <Spinner /> : report ? <FromScan key={report.id} report={report} /> : (

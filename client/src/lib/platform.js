@@ -4,9 +4,9 @@
 // Without a scan (no report) every tab stays available.
 
 const HIDE = {
-  shopify: ['wordpress', 'wp-plugin', 'htaccess', 'nginx', 'vercel'],
+  shopify: ['wordpress', 'htaccess', 'nginx', 'vercel'],
   wordpress: ['shopify', 'vercel'],
-  other: ['shopify', 'wordpress', 'wp-plugin'],
+  other: ['shopify', 'wordpress'],
 };
 const hideKeyFor = (report) => {
   if (!report) return null;
