@@ -222,7 +222,7 @@ function SeoPage({ report }) {
       )}
       {!seo.htmlAvailable && <Notice tone="warn">The page HTML could not be downloaded for this scan, so most SEO checks are unavailable.</Notice>}
 
-      <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)]">
         <Card className="flex items-center gap-6 p-6">
           <ScoreGauge score={seo.score} label="SpeedLab SEO score" size={120} />
           <div className="space-y-2 text-sm">

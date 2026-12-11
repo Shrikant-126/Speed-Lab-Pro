@@ -3,7 +3,13 @@ import { Puzzle, ChevronDown } from 'lucide-react';
 import { formatBytes, formatMs } from '@speedlab/shared/format';
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import { Card, CardHeader, PageHeader, Stat, Badge, EmptyState, Notice, cx } from '../components/ui.jsx';
+
+const TP_SECTIONS = [
+  { id: 'tp-scripts', label: 'Third-party scripts' },
+  { id: 'tp-recs', label: 'Issues' },
+];
 
 const DELAY_TONE = { yes: 'green', conditional: 'blue', partial: 'amber', no: 'red', review: 'slate' };
 const DELAY_LABEL = { yes: 'Delayable', conditional: 'Conditional', partial: 'Partially', no: 'Essential', review: 'Review' };
@@ -13,6 +19,7 @@ function Content({ report }) {
   const [open, setOpen] = useState(null);
   const issues = (report.issues || []).filter((i) => i.category === 'third-party');
   return (
+    <SectionsProvider sections={TP_SECTIONS}>
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Third-party providers" value={tp.totals?.count ?? tp.entities.length} />
@@ -22,6 +29,8 @@ function Content({ report }) {
       <Notice>
         Delaying tags improves loading but can affect analytics, attribution or features. Each row lists the consequence — review it with the tag owner before removing or delaying anything.
       </Notice>
+      <SectionNav />
+      <Section id="tp-scripts">
       <Card>
         <CardHeader icon={Puzzle} title="Third-party scripts & services" subtitle="Sorted by main-thread impact" />
         <div className="overflow-x-auto">
@@ -79,11 +88,12 @@ function Content({ report }) {
           )}
         </div>
       </Card>
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Third-party issues ({issues.length})</h2>
+      </Section>
+      <Section id="tp-recs" title={`Third-party issues (${issues.length})`}>
         {issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} report={report} />) : <EmptyState title="No third-party issues detected" className="py-8" />}
-      </div>
+      </Section>
     </div>
+    </SectionsProvider>
   );
 }
 

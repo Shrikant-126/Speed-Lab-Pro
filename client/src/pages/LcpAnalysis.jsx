@@ -4,6 +4,7 @@ import { formatBytes, formatMs, shortUrl } from '@speedlab/shared/format';
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import MetricCard from '../components/MetricCard.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import CodeBlock from '../components/CodeBlock.jsx';
 import LcpPreview from '../components/LcpPreview.jsx';
 import { Card, CardHeader, PageHeader, KeyValue, Badge, EmptyState, Notice, SourceTag } from '../components/ui.jsx';
@@ -73,8 +74,15 @@ function LcpPage({ report }) {
   const issues = (report.issues || []).filter((i) => i.category === 'lcp');
   const img = lcp.image;
   const hasData = lcp.element || lcp.phases;
+  const sections = [
+    ...(lcp.element ? [{ id: 'lcp-preview', label: 'Preview' }, { id: 'lcp-element', label: 'LCP element' }] : []),
+    ...(lcp.phases ? [{ id: 'lcp-phases', label: 'Phases' }] : []),
+    ...(lcp.imageUrl ? [{ id: 'lcp-checks', label: 'Resource checks' }, { id: 'lcp-image', label: 'Image details' }] : []),
+    { id: 'lcp-recs', label: 'Recommendations' },
+  ];
 
   return (
+    <SectionsProvider sections={sections}>
     <div className="space-y-6">
       <PageHeader icon={Target} title="LCP Analysis" description="Breakdown of Largest Contentful Paint into its four sub-parts, with discovery and priority checks for the LCP resource." />
 
@@ -90,9 +98,11 @@ function LcpPage({ report }) {
 
       {!hasData && <EmptyState icon={Target} title="LCP details unavailable" description="Lighthouse and the browser inspection did not return an LCP element for this scan." />}
 
-      <LcpPreview lcp={lcp} />
+      <SectionNav />
+      {lcp.element && <Section id="lcp-preview"><LcpPreview lcp={lcp} /></Section>}
 
       {lcp.element && (
+        <Section id="lcp-element">
         <Card>
           <CardHeader title="LCP element" subtitle={lcp.element.nodeLabel || 'Largest element painted in the viewport'} />
           <div className="space-y-4 p-5">
@@ -103,9 +113,11 @@ function LcpPage({ report }) {
             )}
           </div>
         </Card>
+        </Section>
       )}
 
       {lcp.phases && (
+        <Section id="lcp-phases">
         <Card>
           <CardHeader
             title="LCP phase timeline"
@@ -141,10 +153,12 @@ function LcpPage({ report }) {
             )}
           </div>
         </Card>
+        </Section>
       )}
 
       {lcp.imageUrl && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Section id="lcp-checks">
           <Card>
             <CardHeader title="LCP resource checks" subtitle="Discovery, priority and sizing of the LCP image" />
             <ul className="px-5 py-3">
@@ -153,6 +167,8 @@ function LcpPage({ report }) {
               ))}
             </ul>
           </Card>
+          </Section>
+          <Section id="lcp-image">
           <Card>
             <CardHeader title="LCP image details" />
             <div className="space-y-4 p-5">
@@ -176,18 +192,19 @@ function LcpPage({ report }) {
               {(img?.webpBytes != null || img?.avifBytes != null) && <p className="text-xs text-slate-500">Modern-format sizes were measured by re-encoding the image with Sharp (WebP q75, AVIF q50).</p>}
             </div>
           </Card>
+          </Section>
         </div>
       )}
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">LCP recommendations ({issues.length})</h2>
+      <Section id="lcp-recs" title={`LCP recommendations (${issues.length})`}>
         {issues.length ? (
           issues.map((i, idx) => <IssueCard key={i.id} issue={i} report={report} defaultOpen={idx === 0} />)
         ) : (
           <EmptyState icon={CheckCircle2} title="No LCP-specific issues found" description="The LCP resource is discovered and prioritised correctly. Check render-blocking CSS/JS and TTFB if LCP is still slow." />
         )}
-      </div>
+      </Section>
     </div>
+    </SectionsProvider>
   );
 }
 

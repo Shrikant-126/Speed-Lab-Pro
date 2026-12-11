@@ -3,10 +3,21 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGri
 import { formatBytes, formatMs, shortUrl, fileName } from '@speedlab/shared/format';
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, Badge, EmptyState, KeyValue } from '../components/ui.jsx';
 
 const LOADING_TONE = { 'sync-head': 'red', 'sync-body': 'amber', defer: 'green', async: 'blue', module: 'violet' };
+
+const JS_SECTIONS = [
+  { id: 'js-unused', label: 'Unused JS' },
+  { id: 'js-render-blocking', label: 'Render-blocking' },
+  { id: 'js-mainthread', label: 'Main-thread work' },
+  { id: 'js-runtime', label: 'Runtime' },
+  { id: 'js-scripts', label: 'All scripts' },
+  { id: 'js-longtasks', label: 'Long tasks' },
+  { id: 'js-recommendations', label: 'Recommendations' },
+];
 
 function JsPage({ report }) {
   useHashJump();
@@ -22,6 +33,7 @@ function JsPage({ report }) {
   const rbCount = files.filter((f) => f.renderBlocking).length;
 
   return (
+    <SectionsProvider sections={JS_SECTIONS}>
     <div className="space-y-6">
       <PageHeader icon={FileCode2} title="JavaScript Analyzer" description="Bundle sizes, unused code, execution cost, long tasks, render-blocking scripts, duplicates, event listeners and DOM work." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -32,10 +44,16 @@ function JsPage({ report }) {
         <JumpStat target="js-recommendations" label="DOM elements" value={t.domNodes != null ? Math.round(t.domNodes).toLocaleString() : 'Unavailable'} />
       </div>
 
+      <SectionNav />
+      <Section id="js-unused">
       <UnusedFilesCard id="js-unused" files={files} kind="js" minBytes={5 * 1024} />
+      </Section>
+      <Section id="js-render-blocking">
       <RenderBlockingCard id="js-render-blocking" report={report} />
+      </Section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Section id="js-mainthread">
         <Card id="js-mainthread" className="scroll-mt-20">
           <CardHeader icon={Cpu} title="Main-thread work breakdown" subtitle={t.mainThreadMs ? `Total ${formatMs(t.mainThreadMs)} (Lighthouse)` : 'Lighthouse lab data'} />
           <div className="h-72 p-4">
@@ -54,6 +72,8 @@ function JsPage({ report }) {
             )}
           </div>
         </Card>
+        </Section>
+        <Section id="js-runtime">
         <Card>
           <CardHeader title="Runtime instrumentation" subtitle="Event listeners, DOM mutations and CDP metrics (Playwright)" />
           <div className="p-5">
@@ -78,8 +98,10 @@ function JsPage({ report }) {
             )}
           </div>
         </Card>
+        </Section>
       </div>
 
+      <Section id="js-scripts">
       <Card id="js-scripts" className="scroll-mt-20">
         <CardHeader title="All scripts" subtitle="Sorted by transfer size · click the file name to open it" />
         {files.length ? (
@@ -117,7 +139,9 @@ function JsPage({ report }) {
           <div className="p-5"><EmptyState icon={FileCode2} title="No external scripts detected" /></div>
         )}
       </Card>
+      </Section>
 
+      <Section id="js-longtasks">
       <Card>
         <CardHeader title="Long main-thread tasks" subtitle="Tasks over 50 ms block input and rendering" />
         {longTasks.length ? (
@@ -141,12 +165,13 @@ function JsPage({ report }) {
           <div className="p-5"><EmptyState title="No long tasks recorded" /></div>
         )}
       </Card>
+      </Section>
 
-      <div id="js-recommendations" className="scroll-mt-20 space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">JavaScript recommendations ({issues.length})</h2>
+      <Section id="js-recommendations" title={`JavaScript recommendations (${issues.length})`}>
         {issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} report={report} />) : <EmptyState title="No JavaScript issues found" />}
-      </div>
+      </Section>
     </div>
+    </SectionsProvider>
   );
 }
 

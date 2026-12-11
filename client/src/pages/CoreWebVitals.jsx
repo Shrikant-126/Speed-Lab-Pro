@@ -6,6 +6,7 @@ import MetricCard from '../components/MetricCard.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import MetricDiagnosis from '../components/MetricDiagnosis.jsx';
 import ClsTools from '../components/ClsTools.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import { useHashJump } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, RatingBadge, Notice, Badge, SourceTag } from '../components/ui.jsx';
 
@@ -30,6 +31,15 @@ function Distribution({ d }) {
 
 const ISSUE_FOR = { lcp: ['lcp', 'images'], fcp: ['css', 'fonts'], ttfb: ['server'], cls: ['cls'], inp: ['javascript', 'third-party'], tbt: ['javascript', 'third-party'], si: ['images', 'css'] };
 
+const CWV_SECTIONS = [
+  { id: 'cwv-field', label: 'Field data' },
+  { id: 'metric-diagnosis', label: 'Why is it slow?' },
+  { id: 'cls-tools', label: 'CLS debugger' },
+  { id: 'cwv-lab', label: 'Lab data' },
+  { id: 'cwv-reference', label: 'Thresholds' },
+  { id: 'cwv-recs', label: 'Recommendations' },
+];
+
 export default function CoreWebVitals() {
   useHashJump();
   return (
@@ -37,9 +47,12 @@ export default function CoreWebVitals() {
       {(report) => {
         const field = report.field;
         return (
+          <SectionsProvider sections={CWV_SECTIONS}>
           <div className="space-y-6">
             <PageHeader icon={Activity} title="Core Web Vitals" description="Lab data comes from one simulated Lighthouse page load; field data is the 75th percentile of real Chrome users over the last 28 days (CrUX). They often differ – Google uses field data for ranking." />
 
+            <SectionNav />
+            <Section id="cwv-field">
             <Card>
               <CardHeader icon={Users} title="Field data (real users)" subtitle={field ? `Source: ${field.source === 'crux-api' ? 'Chrome UX Report API' : 'PageSpeed Insights (CrUX)'} · ${field.scope === 'origin' ? 'origin-level (whole site) – not enough data for this exact URL' : 'URL-level'}${field.collectionPeriod ? ` · ${field.collectionPeriod.start} → ${field.collectionPeriod.end}` : ''}` : 'Unavailable'} actions={<SourceTag kind={field ? 'field' : 'unavailable'} />} />
               {field ? (
@@ -72,14 +85,12 @@ export default function CoreWebVitals() {
                 </p>
               )}
             </Card>
+            </Section>
 
-            <MetricDiagnosis report={report} />
-            <ClsTools report={report} />
+            <Section id="metric-diagnosis"><MetricDiagnosis report={report} /></Section>
+            <Section id="cls-tools"><ClsTools report={report} /></Section>
 
-            <div>
-              <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                <FlaskConical size={18} /> Lab data (Lighthouse, {report.strategy}{report.sources.throttling ? `, ${report.sources.throttling} throttling` : ''})
-              </h2>
+            <Section id="cwv-lab" icon={FlaskConical} title={`Lab data (Lighthouse, ${report.strategy}${report.sources.throttling ? `, ${report.sources.throttling} throttling` : ''})`}>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {METRIC_ORDER.map((k) =>
                   k === 'inp' ? (
@@ -89,8 +100,9 @@ export default function CoreWebVitals() {
                   ),
                 )}
               </div>
-            </div>
+            </Section>
 
+            <Section id="cwv-reference">
             <Card>
               <CardHeader title="Metric reference, thresholds & recommendations" />
               <div className="overflow-x-auto">
@@ -132,7 +144,9 @@ export default function CoreWebVitals() {
                 </table>
               </div>
             </Card>
+            </Section>
 
+            <Section id="cwv-recs" title="Recommendations by metric">
             {['lcp', 'cls', 'tbt', 'ttfb'].map((k) => {
               const rating = rateMetric(k, report.lab[k]?.value);
               if (rating === 'good' || rating === 'unavailable') return null;
@@ -149,7 +163,9 @@ export default function CoreWebVitals() {
                 </div>
               );
             })}
+            </Section>
           </div>
+          </SectionsProvider>
         );
       }}
     </RequireReport>

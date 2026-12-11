@@ -252,7 +252,7 @@ function SinceLastScan({ report }) {
           </>
         }
       />
-      <div className="grid gap-4 p-5 lg:grid-cols-[auto_1fr]">
+      <div className="grid gap-4 p-5 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div className="flex items-center gap-4 rounded-2xl bg-slate-50 px-5 py-4 dark:bg-white/[0.03]">
           <div>
             <p className="text-xs font-semibold uppercase text-slate-500">Performance</p>
@@ -358,7 +358,6 @@ export default function Overview() {
         return (
           <div className="space-y-6">
             <Hero report={report} />
-            <SinceLastScan report={report} />
             <BudgetCard report={report} />
             <PageFilmstrip report={report} reports={reports} />
             {report.warnings?.filter((w) => !w.startsWith('Lite scan (Vercel)')).length > 0 && (
@@ -463,6 +462,8 @@ export default function Overview() {
                 </div>
               </div>
             </div>
+            {/* Loaded after the page: kept last so it never pushes the content above it down. */}
+            <SinceLastScan report={report} />
           </div>
         );
       }}

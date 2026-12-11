@@ -5,6 +5,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recha
 import { formatBytes, formatMs, shortUrl } from '@speedlab/shared/format';
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import { Card, CardHeader, PageHeader, KeyValue, Notice, Badge, Select, EmptyState, Stat, SourceTag } from '../components/ui.jsx';
 
 const TYPE_COLORS = {
@@ -114,8 +115,18 @@ function Content({ report }) {
   const byType = report.resources?.summary?.byType || {};
   const pieData = Object.entries(byType).map(([k, v]) => ({ name: k, value: v.bytes, count: v.count })).filter((d) => d.value > 0);
   const issues = (report.issues || []).filter((i) => i.category === 'network' || i.category === 'server');
+  const hasRequests = !!report.resources?.requests?.length;
+  const sections = [
+    { id: 'net-timing', label: 'Connection timing' },
+    { id: 'net-document', label: 'HTML document' },
+    { id: 'net-bytes', label: 'Bytes by type' },
+    { id: 'net-redirects', label: 'Redirects' },
+    ...(hasRequests ? [{ id: 'net-timeline', label: 'Load timeline' }, { id: 'net-waterfall', label: 'Waterfall' }] : []),
+    { id: 'net-recs', label: 'Issues' },
+  ];
 
   return (
+    <SectionsProvider sections={sections}>
     <div className="space-y-6">
       <Notice>
         Timing is measured from the scanner&apos;s location ({t.source === 'playwright' ? 'Playwright navigation timing' : t.source === 'probe' ? 'raw socket probe' : 'unavailable'}). From a public URL scan SpeedLab Pro can only observe symptoms such as slow TTFB or missing cache headers — backend root causes (database queries, application code, hosting resources) cannot be determined without server access.
@@ -127,6 +138,8 @@ function Content({ report }) {
         <Stat label="Protocol" value={net.protocol || doc?.alpn || '—'} hint={doc?.http3Advertised ? 'HTTP/3 advertised (Alt-Svc)' : 'No HTTP/3 advertised'} />
       </div>
 
+      <SectionNav />
+      <Section id="net-timing">
       <Card>
         <CardHeader icon={Server} title="Document connection timing" subtitle="Where time is spent before the HTML arrives" actions={<SourceTag kind={t.source ? 'measured' : 'unavailable'} />} />
         <div className="space-y-5 p-5">
@@ -148,8 +161,10 @@ function Content({ report }) {
           </div>
         </div>
       </Card>
+      </Section>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Section id="net-document">
         <Card>
           <CardHeader icon={Network} title="HTML document" subtitle="Response headers of the final document" />
           <div className="p-5">
@@ -176,6 +191,8 @@ function Content({ report }) {
             )}
           </div>
         </Card>
+        </Section>
+        <Section id="net-bytes">
         <Card>
           <CardHeader title="Bytes by resource type" subtitle="Transfer size per type" />
           <div className="p-5">
@@ -198,8 +215,10 @@ function Content({ report }) {
             )}
           </div>
         </Card>
+        </Section>
       </div>
 
+      <Section id="net-redirects">
       <Card>
         <CardHeader title="Redirect chain" subtitle={net.redirects?.length ? `${net.redirects.length} redirect(s) before the final document` : 'No redirects'} />
         <div className="p-5">
@@ -224,15 +243,16 @@ function Content({ report }) {
           )}
         </div>
       </Card>
+      </Section>
 
-      <LoadTimeline report={report} />
-      {report.resources?.requests?.length ? <Waterfall requests={report.resources.requests} /> : null}
+      {hasRequests && <Section id="net-timeline"><LoadTimeline report={report} /></Section>}
+      {hasRequests && <Section id="net-waterfall"><Waterfall requests={report.resources.requests} /></Section>}
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Network & server issues ({issues.length})</h2>
+      <Section id="net-recs" title={`Network & server issues (${issues.length})`}>
         {issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} report={report} />) : <EmptyState title="No network or server issues detected" className="py-8" />}
-      </div>
+      </Section>
     </div>
+    </SectionsProvider>
   );
 }
 

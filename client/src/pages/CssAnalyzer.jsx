@@ -3,6 +3,7 @@ import { formatBytes, formatMs, shortUrl, fileName } from '@speedlab/shared/form
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import ResourceHints from '../components/ResourceHints.jsx';
+import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import CssOptimizer from '../components/CssOptimizer.jsx';
 import FontTools from '../components/FontTools.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
@@ -24,6 +25,17 @@ function UnusedBar({ percent, bytes }) {
   );
 }
 
+const CSS_SECTIONS = [
+  { id: 'css-unused', label: 'Unused CSS' },
+  { id: 'css-render-blocking', label: 'Render-blocking' },
+  { id: 'css-tools', label: 'CSS tools' },
+  { id: 'css-hints', label: 'Preload & hints' },
+  { id: 'css-files', label: 'All stylesheets' },
+  { id: 'css-fonts', label: 'Web fonts' },
+  { id: 'font-tools', label: 'Font tools' },
+  { id: 'css-recs', label: 'Recommendations' },
+];
+
 function CssPage({ report }) {
   useHashJump();
   const css = report.css || { files: [], fonts: [], totals: {} };
@@ -33,6 +45,7 @@ function CssPage({ report }) {
   const issues = (report.issues || []).filter((i) => i.category === 'css' || i.category === 'fonts');
 
   return (
+    <SectionsProvider sections={CSS_SECTIONS}>
     <div className="space-y-6">
       <PageHeader icon={Palette} title="CSS Analyzer" description="Render-blocking, unused, large and duplicate CSS, @import chains, selector counts and web-font loading." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -43,13 +56,13 @@ function CssPage({ report }) {
         <JumpStat target="css-files" label="Inline CSS" value={t.inlineStyleBytes == null ? 'Unavailable' : formatBytes(t.inlineStyleBytes)} hint="Critical CSS indicator" />
       </div>
 
-      <UnusedFilesCard id="css-unused" files={files} kind="css" />
-      <RenderBlockingCard id="css-render-blocking" report={report} />
+      <SectionNav />
+      <Section id="css-unused"><UnusedFilesCard id="css-unused" files={files} kind="css" /></Section>
+      <Section id="css-render-blocking"><RenderBlockingCard id="css-render-blocking" report={report} /></Section>
+      <Section id="css-tools"><CssOptimizer report={report} /></Section>
+      <Section id="css-hints"><ResourceHints report={report} /></Section>
 
-      <CssOptimizer report={report} />
-
-      <ResourceHints report={report} />
-
+      <Section id="css-files">
       <Card id="css-files" className="scroll-mt-20">
         <CardHeader title="All stylesheets" subtitle="Unused bytes come from Lighthouse or Chrome CSS coverage · click a red value for details" />
         {files.length ? (
@@ -89,7 +102,9 @@ function CssPage({ report }) {
           <div className="p-5"><EmptyState icon={Palette} title="No external stylesheets detected" /></div>
         )}
       </Card>
+      </Section>
 
+      <Section id="css-fonts">
       <Card>
         <CardHeader icon={Type} title="Web fonts" subtitle={`${fonts.length} font file${fonts.length === 1 ? '' : 's'}`} />
         {fonts.length ? (
@@ -117,14 +132,15 @@ function CssPage({ report }) {
           <div className="p-5"><EmptyState icon={Type} title="No web fonts loaded" /></div>
         )}
       </Card>
+      </Section>
 
-      <FontTools report={report} />
+      <Section id="font-tools"><FontTools report={report} /></Section>
 
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">CSS & font recommendations ({issues.length})</h2>
+      <Section id="css-recs" title={`CSS & font recommendations (${issues.length})`}>
         {issues.length ? issues.map((i) => <IssueCard key={i.id} issue={i} report={report} />) : <EmptyState title="No CSS or font issues found" />}
-      </div>
+      </Section>
     </div>
+    </SectionsProvider>
   );
 }
 

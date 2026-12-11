@@ -7,11 +7,15 @@ import { formatBytes, formatMs, shortUrl, fileName, hostOf } from '@speedlab/sha
 import { Card, CardHeader, Badge, Stat, cx } from './ui.jsx';
 
 export function jumpTo(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  el.classList.add('ring-2', 'ring-brand-400');
-  setTimeout(() => el.classList.remove('ring-2', 'ring-brand-400'), 1600);
+  // Open the collapsible section that holds the target first (see Sections.jsx).
+  window.dispatchEvent(new CustomEvent('speedlab:open-section', { detail: { id } }));
+  setTimeout(() => {
+    const el = document.getElementById(id) || document.getElementById(`sec-${id}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.add('ring-2', 'ring-brand-400');
+    setTimeout(() => el.classList.remove('ring-2', 'ring-brand-400'), 1600);
+  }, 80);
 }
 
 /** Scroll to #section when the page is opened with a hash (links from Suggestions). */

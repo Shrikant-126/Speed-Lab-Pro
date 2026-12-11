@@ -95,14 +95,18 @@ export const DOCS = [
   {
     id: 'pages',
     title: 'Pages and tabs',
-    blocks: [{ p: 'Every page in the left menu explained. All pages (except Website Analyzer, History, Reports and Settings) show the scan that is currently selected at the top – switch Mobile/Desktop with the toggle in the header.' }],
+    blocks: [
+      { p: 'Every page in the left menu explained. All pages (except Website Analyzer, History, Reports and Settings) show the scan that is currently selected at the top – switch Mobile/Desktop with the toggle in the header.' },
+      { p: 'Section tabs: Core Web Vitals, LCP Analysis, CSS Analyzer, JavaScript Analyzer, Network Analysis and Third-Party Scripts show a tab bar under the summary cards (it stays at the top while scrolling). Every section below starts closed – only its title is shown. Click a tab to open that section and jump to it, click a section’s title or the arrow button at its top right to open or close it, or use “Open all / Close all”. Summary cards, “How to do it” links and links like /css#font-tools open the right section automatically.' },
+      { example: 'Example: CSS Analyzer → tabs Unused CSS · Render-blocking · CSS tools · Preload & hints · All stylesheets · Web fonts · Font tools · Recommendations → click “Font tools” → the Font tools card opens.' },
+    ],
     children: [
       {
         id: 'p-overview', title: 'Overview', path: '/', summary: "Score, key metrics, screenshot and top issues of the selected scan.",
         blocks: [
           { p: 'The dashboard for the selected scan: performance score, LCP, FCP, TBT, CLS, Speed Index and page weight, a screenshot of the page, a filmstrip of how it loads, other Lighthouse scores and the top issues.' },
           { p: 'Buttons: “View N fixes” opens Optimization Suggestions, “Retest” scans the same URL again, “New scan” opens Website Analyzer.' },
-          { p: '“Since your last scan” (shown when the same URL and device was scanned before): performance score before → after, FCP, LCP, TBT, CLS and Speed Index with “faster / slower / no real change”, the problems fixed since the last scan and any new problems. “Full comparison” opens the before/after comparison in Scan History; “Fix checklist” opens Optimization Suggestions → Detailed issues.' },
+          { p: '“Since your last scan” (at the bottom of the page, so it never pushes the content above it down while it loads; shown when the same URL and device was scanned before): performance score before → after, FCP, LCP, TBT, CLS and Speed Index with “faster / slower / no real change”, the problems fixed since the last scan and any new problems. “Full comparison” opens the before/after comparison in Scan History; “Fix checklist” opens Optimization Suggestions → Detailed issues.' },
           { p: '“Performance budget”: limits for this website – performance score (at least), FCP, LCP, TBT, CLS, Speed Index, page weight, JavaScript, CSS, image, font and third-party size and number of requests (at most). Each limit shows the scan’s value, the limit, a bar and a green tick or red warning; the header shows “N over budget” or “All within budget”. Until you set your own, the Google “Good” limits are used (score 90, LCP 2.5 s, TBT 200 ms, CLS 0.1, page 1.6 MB, JS 400 KB). “Edit budget” switches limits on/off, changes values (s, ms, KB, MB) and offers presets: Google “Good”, Strict and Relaxed; “Reset to default” removes your limits. Budgets are saved in this browser per website (mobile and desktop scans are checked against the same limits).' },
           { example: 'Example: budget LCP ≤ 2.5 s and JavaScript ≤ 400 KB → scan has LCP 3.4 s and JS 620 KB → card shows “2 over budget”, and the Website Analyzer result shows “Over budget (2): LCP 3.4 s (limit 2.5 s) · JavaScript size 620 KB (limit 400 KB)”.' },
           { example: 'Example: Performance 58 → 74 (+16), LCP 4.2 s → 2.6 s ▼ faster, “Fixed since last scan: Render-blocking stylesheets, Unused CSS”.' },

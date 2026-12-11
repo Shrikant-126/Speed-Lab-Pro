@@ -61,7 +61,7 @@ function ConvertTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600 dark:text-slate-300">Upload TTF, OTF, WOFF or WOFF2 files (up to 4 MB each). They are converted to WOFF2 and, if you choose a subset, unused characters are removed – often 80–95% smaller. Only use fonts you are licensed to self-host.</p>
-      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <label className="input flex cursor-pointer items-center gap-2 text-sm text-slate-500">
           <Upload size={15} />
           <span className="truncate">{files.length ? files.map((f) => f.name).join(', ') : 'Choose font files…'}</span>
@@ -139,7 +139,7 @@ function GoogleTab({ report }) {
     <div className="space-y-4">
       <p className="text-sm text-slate-600 dark:text-slate-300">Serving Google Fonts from your own domain removes two extra connections (fonts.googleapis.com + fonts.gstatic.com) on the critical path and lets you preload the exact file. Paste the Google Fonts URL from your site’s &lt;link&gt; tag, or family names like <code>Inter:wght@400;700, Roboto</code>.</p>
       {detected ? <Notice>Found on this page: <code className="break-all">{detected}</code></Notice> : <p className="text-xs text-slate-400">No Google Fonts stylesheet was found in this scan – type the families you use.</p>}
-      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
         <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" aria-label="Google Fonts URL or families" />
         <Select value={subsets} onChange={setSubsets} aria-label="Subsets" options={[{ value: 'latin', label: 'Latin only' }, { value: 'latin,latin-ext', label: 'Latin + Latin Extended' }, { value: 'latin,devanagari', label: 'Latin + Devanagari' }, { value: 'all', label: 'All subsets' }]} />
         <Button icon={Globe2} loading={busy} disabled={!input.trim()} onClick={run}>{busy ? 'Downloading…' : 'Get self-hosted files'}</Button>

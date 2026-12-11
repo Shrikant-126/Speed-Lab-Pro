@@ -26,7 +26,7 @@ function ShiftMap({ report }) {
   const s = shot ? displayW / shot.width : 1;
   const maxH = 900;
   return (
-    <div className="grid gap-5 lg:grid-cols-[auto_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)]">
       {shot?.data ? (
         <div className="relative mx-auto overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-white/10 dark:bg-white/5" style={{ width: displayW, maxHeight: maxH }}>
           <div className="relative" style={{ width: displayW, height: (shot.height || 0) * s }}>
@@ -50,7 +50,7 @@ function ShiftMap({ report }) {
       ) : (
         <div className="flex h-40 w-64 items-center justify-center rounded-xl border border-dashed border-slate-300 text-xs text-slate-400 dark:border-white/10"><ImageOff size={16} className="mr-1.5" /> No screenshot in this report</div>
       )}
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         <div className="flex flex-wrap gap-3 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-[#ff4e42] bg-[#ff4e42]/15" /> shifted in this load</span>
           <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border-2 border-[#ffa400] bg-[#ffa400]/15" /> can shift (no reserved space)</span>
@@ -62,11 +62,11 @@ function ShiftMap({ report }) {
               key={`${it.title}-${i}`}
               onMouseEnter={() => setActive(i + 1)}
               onMouseLeave={() => setActive(null)}
-              className={cx('rounded-xl border p-3 text-sm transition', active === i + 1 ? 'border-brand-400 bg-brand-400/5' : 'border-slate-200 dark:border-white/10')}
+              className={cx('min-w-0 break-words rounded-xl border p-3 text-sm transition', active === i + 1 ? 'border-brand-400 bg-brand-400/5' : 'border-slate-200 dark:border-white/10')}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cx('flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white', it.value ? 'bg-[#ff4e42]' : 'bg-[#ffa400]')}>{i + 1}</span>
-                <span className="font-medium text-slate-900 dark:text-white">{/^https?:/.test(it.title) ? shortUrl(it.title) : it.title}</span>
+                <span className="min-w-0 break-words font-medium text-slate-900 dark:text-white">{/^https?:/.test(it.title) ? shortUrl(it.title) : it.title}</span>
                 {it.valueLabel && <Badge tone={it.value ? 'red' : 'amber'}>{it.valueLabel === 'risk' ? 'can shift' : it.valueLabel}</Badge>}
                 {!it.element?.rect && <Badge>not in screenshot</Badge>}
               </div>
@@ -105,7 +105,7 @@ function MissingSizes({ report }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-600 dark:text-slate-300">Checks the live HTML for things that have no reserved space and push content down when they load: images, videos and iframes without width/height, ad slots and empty widget containers (reviews, banners). Image sizes are measured, so the fixed code has the real numbers.</p>
-      <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
         <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} aria-label="Page URL" />
         <Button icon={ScanSearch} loading={busy} disabled={!url.trim()} onClick={run}>{busy ? 'Checking…' : 'Check page'}</Button>
       </div>
@@ -124,7 +124,7 @@ function MissingSizes({ report }) {
               <CodeBlock code={result.css} language="css" title="Add once to your main CSS – keeps images responsive with width/height set" />
               <ol className="space-y-3">
                 {shown.map((it, i) => (
-                  <li key={`${it.snippet}-${i}`} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-white/10">
+                  <li key={`${it.snippet}-${i}`} className="min-w-0 space-y-2 break-words rounded-xl border border-slate-200 p-3 dark:border-white/10">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-xs font-semibold text-slate-400">#{i + 1}</span>
                       <Badge tone="amber">{it.kind}</Badge>

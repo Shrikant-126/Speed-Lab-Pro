@@ -37,7 +37,7 @@ function Comparison({ data, onClose }) {
     <Card>
       <CardHeader icon={GitCompare} title="Before / after comparison" subtitle={a.finalUrl === b.finalUrl ? shortUrl(a.finalUrl, 70) : `${shortUrl(a.finalUrl, 40)} vs ${shortUrl(b.finalUrl, 40)}`} actions={<Button size="sm" variant="ghost" icon={X} onClick={onClose}>Close</Button>} />
       <div className="space-y-6 p-5">
-        <div className="grid items-stretch gap-3 sm:grid-cols-[1fr_auto_1fr]">
+        <div className="grid items-stretch gap-3 sm:grid-cols-[minmax(0,1fr)_auto_1fr]">
           {[['Before', a, c.scores[0]?.before], null, ['After', b, c.scores[0]?.after]].map((side, i) =>
             side ? (
               <div key={side[0]} className="rounded-xl border border-slate-200 p-3 dark:border-white/10">

@@ -59,7 +59,7 @@ export default function ScanMeter({ job }) {
   const current = steps.find((s) => s.status === 'running')?.label || (job.status === 'done' ? 'Complete' : 'Starting…');
 
   return (
-    <div className="grid items-center gap-6 md:grid-cols-[auto_1fr]">
+    <div className="grid items-center gap-6 md:grid-cols-[auto_minmax(0,1fr)]">
       <div className="relative mx-auto" style={{ width: size, height: size - 20 }}>
         {running && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center" style={{ top: 8 }}>

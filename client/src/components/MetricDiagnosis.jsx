@@ -166,7 +166,9 @@ export default function MetricDiagnosis({ report }) {
   const cardRef = useRef(null);
   useEffect(() => {
     if (!fromUrl) return undefined;
-    const t = setTimeout(() => cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+    // Open the collapsible section first (Core Web Vitals page), then scroll to the card.
+    window.dispatchEvent(new CustomEvent('speedlab:open-section', { detail: { id: 'metric-diagnosis' } }));
+    const t = setTimeout(() => (cardRef.current || document.getElementById('metric-diagnosis'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
     return () => clearTimeout(t);
   }, [fromUrl]);
 

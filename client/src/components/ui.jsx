@@ -1,6 +1,6 @@
 // Reusable UI primitives.
 
-import { useState } from 'react';
+import { Children, createContext, useContext, useState } from 'react';
 import { AlertTriangle, Inbox, Loader2, Info, ChevronDown } from 'lucide-react';
 import { rateMetric, rateScore } from '@speedlab/shared/thresholds';
 
@@ -8,10 +8,19 @@ export function cx(...c) {
   return c.filter(Boolean).join(' ');
 }
 
+// Collapsible sections (see Sections.jsx): a Card inside a <Section> shows only its CardHeader
+// while the section is closed; the header gets an open/close button.
+export const FoldContext = createContext(null);
+
 export function Card({ className, children, hover = false, ...rest }) {
+  const fold = useContext(FoldContext);
+  const kids = Children.toArray(children);
+  const isHeader = (k) => k?.type === CardHeader;
+  const foldable = fold && kids.some(isHeader);
   return (
-    <div className={cx('card animate-fade-up', hover && 'card-hover', className)} {...rest}>
-      {children}
+    <div className={cx('card animate-fade-up min-w-0', hover && 'card-hover', className)} {...rest}>
+      {foldable ? kids.filter(isHeader) : null}
+      <FoldContext.Provider value={null}>{foldable ? (fold.open ? kids.filter((k) => !isHeader(k)) : null) : children}</FoldContext.Provider>
     </div>
   );
 }
@@ -33,16 +42,37 @@ export function IconChip({ icon: Icon, tone = 'brand', size = 16, className }) {
 }
 
 export function CardHeader({ title, subtitle, icon: Icon, actions, className }) {
+  const fold = useContext(FoldContext);
+  const closed = fold && !fold.open;
   return (
-    <div className={cx('flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/[0.06]', className)}>
-      <div className="flex min-w-0 items-start gap-3">
+    <div
+      className={cx('flex flex-wrap items-start justify-between gap-3 px-5 py-4', closed ? '' : 'border-b border-slate-100 dark:border-white/[0.06]', fold && 'cursor-pointer select-none', className)}
+      onClick={fold ? fold.toggle : undefined}
+    >
+      <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         {Icon && <IconChip icon={Icon} size={15} className="mt-0.5 p-1.5" />}
         <div className="min-w-0">
-          <h3 className="font-semibold text-slate-900 dark:text-white">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          <h3 className="break-words font-semibold text-slate-900 dark:text-white">{title}</h3>
+          {subtitle && <p className="mt-0.5 break-words text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {(actions || fold) && (
+        <div className="flex max-w-full flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
+          {(!closed || fold?.showActionsClosed) && actions}
+          {fold && (
+            <button
+              type="button"
+              onClick={fold.toggle}
+              aria-expanded={fold.open}
+              aria-label={fold.open ? 'Close section' : 'Open section'}
+              title={fold.open ? 'Close' : 'Open'}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-brand-400 hover:text-brand-600 dark:border-white/10 dark:text-slate-300 dark:hover:text-brand-300"
+            >
+              <ChevronDown size={16} className={cx('transition', fold.open && 'rotate-180')} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

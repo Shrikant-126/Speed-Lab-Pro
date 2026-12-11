@@ -128,7 +128,7 @@ export default function CssOptimizer({ report }) {
             ? 'Critical CSS is the small part of your CSS needed for the first screen. Inline it in <head> and load the full stylesheets without blocking – the page paints sooner (better FCP and LCP).'
             : 'Every CSS rule is checked against the page HTML. Rules that match nothing are removed and the file is minified. States like :hover and classes that JavaScript adds (open, active, sticky, swiper…) are kept.'}
         </p>
-        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input className="input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/" aria-label="Page URL" />
           {tab === 'critical' ? (
             <Select
