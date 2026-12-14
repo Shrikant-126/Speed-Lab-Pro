@@ -8,6 +8,7 @@ import PsiAudits from '../components/PsiAudits.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { api } from '../lib/api.js';
 import { useFixChecklist } from '../lib/fixChecklist.js';
+import { usePreviousScan } from '../lib/previousScan.js';
 import { PageHeader, Tabs, Select, EmptyState, ErrorState, Skeleton, PriorityBadge, Button, Card, Badge, ProgressBar } from '../components/ui.jsx';
 
 const PRIO = ['critical', 'high', 'medium', 'low'];
@@ -20,15 +21,19 @@ const PRIO_STYLE = {
 
 /** Fix checklist summary: progress, Retest button and fixes verified by the latest scan. */
 function ChecklistBar({ report, checklist, hideDone, setHideDone }) {
-  const total = report.issues?.length || 0;
-  const { doneCount, verified, clearVerified } = checklist;
+  const remaining = report.issues?.length || 0;
+  const { doneCount, verified, fixed, clearVerified } = checklist;
+  const total = remaining + fixed.length;
+  const progress = fixed.length + doneCount;
   const retestUrl = `/analyzer?url=${encodeURIComponent(report.finalUrl || report.url)}&strategy=${report.strategy}&base=${report.id}&run=1`;
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <ListChecks size={18} className="text-brand-500" />
         <p className="font-semibold text-slate-900 dark:text-white">Fix checklist</p>
-        <span className="text-sm text-slate-500">{doneCount} of {total} marked done · {report.strategy}</span>
+        <span className="text-sm text-slate-500">
+          {progress} of {total} done{fixed.length > 0 && ` (${fixed.length} fixed since the last scan)`} · {report.strategy}
+        </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <label className="flex cursor-pointer items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Hide done
@@ -36,17 +41,21 @@ function ChecklistBar({ report, checklist, hideDone, setHideDone }) {
           <Link to={retestUrl}><Button size="sm" variant="secondary" icon={RotateCcw}>Retest to verify</Button></Link>
         </div>
       </div>
-      <ProgressBar value={total ? (doneCount / total) * 100 : 0} />
-      <p className="text-xs text-slate-500">Tick “Mark as done” on each issue after you apply its fix, then Retest. Fixed issues disappear from the new scan and are listed below as verified; issues still found are marked “still detected”.</p>
-      {verified.length > 0 && (
+      <ProgressBar value={total ? (progress / total) * 100 : 0} />
+      <p className="text-xs text-slate-500">Apply a fix and Retest – issues that are gone from the new scan are marked fixed automatically and listed below. “Mark as done” is optional, for fixes you have applied but not retested yet; if a marked issue is still found after the Retest it shows “still detected”.</p>
+      {fixed.length > 0 && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
           <div className="flex flex-wrap items-center gap-2">
             <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
-            <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Verified fixed by the latest scan ({verified.length})</p>
-            <button type="button" onClick={clearVerified} className="ml-auto text-xs text-emerald-700 underline dark:text-emerald-300">Clear list</button>
+            <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">Fixed – verified by the latest scan ({fixed.length})</p>
+            {verified.length > 0 && <button type="button" onClick={clearVerified} className="ml-auto text-xs text-emerald-700 underline dark:text-emerald-300">Clear marked</button>}
           </div>
           <ul className="mt-2 space-y-0.5 text-sm text-emerald-900 dark:text-emerald-100">
-            {verified.map((v) => <li key={v.key}>✓ {v.title}</li>)}
+            {fixed.map((v) => (
+              <li key={v.key} className="break-words">
+                ✓ {v.title} <span className="text-xs text-emerald-700/70 dark:text-emerald-300/70">{v.auto ? '· detected automatically' : '· you marked it'}</span>
+              </li>
+            ))}
           </ul>
         </div>
       )}
@@ -55,7 +64,8 @@ function ChecklistBar({ report, checklist, hideDone, setHideDone }) {
 }
 
 function IssuesView({ report }) {
-  const checklist = useFixChecklist(report);
+  const prev = usePreviousScan(report);
+  const checklist = useFixChecklist(report, prev);
   const [hideDone, setHideDone] = useState(false);
   const [priority, setPriority] = useState('all');
   const [category, setCategory] = useState('all');

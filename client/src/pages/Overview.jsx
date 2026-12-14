@@ -10,6 +10,7 @@ import MetricCard from '../components/MetricCard.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import Slider3D from '../components/Slider3D.jsx';
 import { useHashJump } from '../components/ResourceBreakdown.jsx';
+import { usePreviousScan } from '../lib/previousScan.js';
 import GlowAreaChart from '../components/GlowAreaChart.jsx';
 import PageFilmstrip, { DeviceShot, finalShotOf } from '../components/PageFilmstrip.jsx';
 import { Card, CardHeader, Badge, Stat, Button, Notice, Tabs, cx } from '../components/ui.jsx';
@@ -211,24 +212,7 @@ const PROGRESS_METRICS = [
 ];
 
 function SinceLastScan({ report }) {
-  const [prev, setPrev] = useState(null);
-  useEffect(() => {
-    let cancel = false;
-    setPrev(null);
-    api(`/scans?url=${encodeURIComponent(host(report.finalUrl))}&strategy=${report.strategy}&limit=40`)
-      .then((r) => {
-        const mine = Date.parse(report.createdAt);
-        const older = (r.rows || [])
-          .filter((x) => x.id !== report.id && (x.final_url || x.url) === report.finalUrl && Date.parse(x.created_at) < mine)
-          .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-        return older ? api(`/scans/${older.id}`) : null;
-      })
-      .then((full) => !cancel && full && setPrev(full))
-      .catch(() => {});
-    return () => {
-      cancel = true;
-    };
-  }, [report.id, report.finalUrl, report.strategy, report.createdAt]);
+  const prev = usePreviousScan(report);
   if (!prev) return null;
 
   const before = prev.scores?.performance;

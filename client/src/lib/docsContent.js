@@ -289,8 +289,9 @@ export const DOCS = [
             },
           },
           { example: 'Example: PageSpeed view → “Render-blocking requests – Est savings of 1,110 ms” → expand → 2 CSS files listed → How to fix → “See render-blocking files”.' },
-          { p: 'Fix checklist (Detailed issues): tick “Mark as done” on an issue after you apply its fix. The bar shows “N of M marked done”, a progress bar, “Hide done” and “Retest to verify”. After the Retest, issues that are gone appear under “Verified fixed by the latest scan”; an issue you marked that is still found shows “Marked done · still detected” (clear caches and check the fix). The checklist is stored in this browser, separately for each page and device.' },
-          { example: 'Example: mark “Render-blocking stylesheets” and “Unused CSS” as done → Retest → both listed as ✓ Verified fixed.' },
+          { p: 'Fix checklist (Detailed issues): fixes are detected automatically. Every issue the previous scan of the same page and device found that is gone from this scan is listed under “Fixed – verified by the latest scan” with “detected automatically” – you do not have to tick anything. The bar shows “N of M done (X fixed since the last scan)”, a progress bar, “Hide done” and “Retest to verify”.' },
+          { p: '“Mark as done” is optional: use it for a fix you applied but have not retested yet (“Hide done” hides those). After the Retest a marked issue that is gone is listed as “you marked it”; one that is still found shows “Marked done · still detected” (clear caches and check the fix). “Clear marked” removes your ticks from the list. Marks are stored in this browser, separately for each page and device.' },
+          { example: 'Example: last scan had 30 issues → you fix render-blocking CSS and image sizes → Retest → 28 issues remain and the checklist shows “2 of 30 done (2 fixed since the last scan)” with both listed as ✓ … · detected automatically.' },
         ],
       },
       {

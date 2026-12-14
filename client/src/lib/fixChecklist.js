@@ -1,4 +1,6 @@
 // "Mark as done" checklist for optimization suggestions, stored in this browser per page + device.
+// Fixes are also detected automatically: an issue found by the previous scan of the same page and
+// device that is gone from this scan is listed as fixed, without ticking anything.
 // After a Retest the checklist verifies itself: an issue marked done that no longer appears in
 // the new scan is "Verified fixed"; one that still appears is "Still detected".
 
@@ -60,7 +62,7 @@ function keyer(issues = []) {
   return (issue) => (count.get(issue.type) > 1 ? `${issue.type}|${issue.resource || issue.title}` : issue.type);
 }
 
-export function useFixChecklist(report) {
+export function useFixChecklist(report, prev = null) {
   const all = useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
   const key = checklistKey(report);
   const entries = (key && all[key]) || {};
@@ -98,5 +100,12 @@ export function useFixChecklist(report) {
     .filter(([k, e]) => !current.has(k) && e.scanId !== report?.id)
     .map(([k, e]) => ({ key: k, ...e }));
   const doneCount = (report?.issues || []).filter((i) => entries[issueKey(i)]).length;
-  return { statusOf, toggle, verified, doneCount, clearVerified };
+  // Gone since the previous scan (detected automatically, nothing to tick).
+  const prevKey = keyer(prev?.issues);
+  const marked = new Set(verified.map((v) => v.key));
+  const autoFixed = prev && prev.id !== report?.id
+    ? (prev.issues || []).filter((i) => !current.has(prevKey(i)) && !marked.has(prevKey(i))).map((i) => ({ key: prevKey(i), title: i.title, auto: true }))
+    : [];
+  const fixed = [...verified, ...autoFixed];
+  return { statusOf, toggle, verified, fixed, autoFixed, doneCount, clearVerified };
 }
