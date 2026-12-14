@@ -7,6 +7,7 @@ import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import ImagePreloadPlan from '../components/ImagePreloadPlan.jsx';
 import ImageActionPlan from '../components/ImageActionPlan.jsx';
+import LazyLoadingCard from '../components/LazyLoadingCard.jsx';
 import { forPlatform } from '../lib/platform.js';
 import { imagePlan } from '@speedlab/shared/imagePlan';
 import CodeBlock from '../components/CodeBlock.jsx';
@@ -143,6 +144,8 @@ function ImagesPage({ report, onConvert }) {
       </div>
 
       {sel && <div id="image-detail" className="scroll-mt-20"><ImageDetail img={sel} report={report} onClose={() => setSelected(null)} onConvert={onConvert} /></div>}
+
+      <LazyLoadingCard report={report} />
 
       <ImageActionPlan items={planned} totalBytes={totals.bytes || 0} onConvert={onConvert} onDetails={showDetails} />
 

@@ -7,6 +7,7 @@ import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import { Card, CardHeader, PageHeader, KeyValue, Notice, Badge, Select, EmptyState, Stat, SourceTag } from '../components/ui.jsx';
+import ImgThumb from '../components/ImgThumb.jsx';
 
 const TYPE_COLORS = {
   document: '#c2ee2a',
@@ -83,9 +84,12 @@ function Waterfall({ requests }) {
           <div className="min-w-[640px] space-y-1">
             {list.map((r, i) => (
               <div key={`${r.url}-${i}`} className="grid grid-cols-[minmax(0,260px)_1fr_70px] items-center gap-3 text-xs">
-                <span className="truncate text-slate-600 dark:text-slate-300" title={r.url}>
-                  {r.thirdParty && <span className="mr-1 text-amber-500">●</span>}
-                  {shortUrl(r.url, 48)}
+                <span className="flex min-w-0 items-center gap-1.5 text-slate-600 dark:text-slate-300" title={r.url}>
+                  {r.type === 'image' && <ImgThumb src={r.url} size={22} />}
+                  <span className="truncate">
+                    {r.thirdParty && <span className="mr-1 text-amber-500">●</span>}
+                    {shortUrl(r.url, r.type === 'image' ? 42 : 48)}
+                  </span>
                 </span>
                 <div className="relative h-3.5 rounded bg-slate-100 dark:bg-slate-800">
                   <div

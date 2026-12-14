@@ -18,6 +18,7 @@ import { analyzeVisual } from './visual.js';
 import { diagnoseMetrics } from './diagnose.js';
 import { extractAudits } from './audits.js';
 import { analyzeConsole } from './console.js';
+import { analyzeLazyLoading } from './lazyLoading.js';
 import { PRIORITY_WEIGHT } from '../thresholds.js';
 
 export const REPORT_VERSION = 1;
@@ -59,6 +60,12 @@ export function buildReport(input) {
   const visual = analyzeVisual({ lhr });
   const diagnosis = diagnoseMetrics({ lhr, lab, field, lcp });
   const seo = analyzeSeo({ lhr, probe, seoFiles: input.seoFiles, requests, finalUrl, platform });
+  let lazyLoading = null;
+  try {
+    lazyLoading = analyzeLazyLoading({ html: probe?.html || '', inspection, lhr, requests, finalUrl, strategy, lcpImageUrl: lcp.imageUrl });
+  } catch {
+    lazyLoading = null; // never break a report because of this extra view
+  }
 
   const issues = [
     ...lcp.issues,
@@ -107,6 +114,7 @@ export function buildReport(input) {
     field,
     lcp: strip(lcp),
     images: strip(images),
+    lazyLoading,
     videos: strip(videos),
     css: strip(css),
     js: strip(js),

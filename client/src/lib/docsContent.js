@@ -174,6 +174,7 @@ export const DOCS = [
           { p: 'Tab “Scan results”:' },
           {
             list: [
+              'Lazy loading – above & below the fold: mobile and desktop side by side (the current device is highlighted). For each: a verdict (green “set up correctly”, amber “N images below the fold are not lazy (X KB loaded too early)” or “N images on the first screen are lazy”, red “No lazy loading on this page”), “Above the fold (first screen)” with how many load immediately and how many are lazy (should be 0), “Below the fold” with lazy ✓ and not lazy, and the method: native loading="lazy" or a JavaScript lazy library (data-src, lazyload class…). The badge says how the position was found: “Measured in Chrome” (Chrome image priority, Lighthouse offscreen images, the LCP image or the browser inspection), “Mostly measured” or “Estimated from HTML” (first 2 images on mobile / 4 on desktop and the start of the page). “Show images” lists every image with a thumbnail (hover for a bigger preview), Above/Below, its lazy setting, size and status (Loads immediately ✓, Lazy ✓, Not lazy, Lazy – should not be). Scans made before this feature show “run a new scan”.',
               'What to do – image by image: for each image whether to optimize it, the target size (e.g. resize 1361×768 → 1017×574 px), the target file size and KB saved. Tick images and press “Download” to get them compressed / converted to WebP as a ZIP – they keep their original width and height unless you tick “Resize to recommended size”.',
               'Which images to preload: which single image to preload / give fetchpriority, which to load eagerly or lazily – with HTML and platform code.',
               'Images table: every image with format, size, intrinsic → rendered size, issues and priority. Click a row for details and code.',
@@ -242,7 +243,7 @@ export const DOCS = [
       {
         id: 'p-network', title: 'Network Analysis', path: '/network', summary: "Server speed, redirects, compression, caching and CDN.",
         blocks: [
-          { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall.' },
+          { p: 'Server response time (TTFB) breakdown, redirects, compression (gzip/Brotli), cache headers, CDN detection and the request waterfall. In the waterfall every image request shows a small thumbnail of the image; hover (or focus) it for a larger preview.' },
           { p: 'Page load timeline: a browser loading diagram – a wide HTML band (HTML download → HTML parsing paused while render-blocking CSS/JS loads → HTML parsing) with CSS download, script download + script execution, images and fonts bands below and FCP/LCP markers; totals per type (download time, size, JS execution, HTML/CSS parse time). “Show per-file timeline” lists every file; files marked BLOCKS delay the first paint.' },
           { example: 'Example: 2 redirects (http → https → www) add 400 ms → link directly to the final URL.' },
         ],
