@@ -41,6 +41,50 @@ function Box({ title, count, children }) {
   );
 }
 
+/** Eager = no lazy loading, downloaded with the page. Fine on the first screen, wasteful below it. */
+function EagerGroup({ title, hint, list, tone }) {
+  if (!list.length) return null;
+  return (
+    <div className="min-w-0">
+      <p className={cx('text-xs font-semibold', TONE_TEXT[tone])}>
+        {title} ({list.length})
+      </p>
+      <p className="mb-1.5 text-[11px] text-slate-500">{hint}</p>
+      <ul className="max-h-[320px] space-y-1 overflow-y-auto pr-1">
+        {list.map((i, n) => (
+          <li key={`${i.url}-${n}`} className="flex items-center gap-2 rounded-lg bg-white px-2 py-1 text-xs dark:bg-white/[0.03]">
+            <ImgThumb src={i.url} size={26} />
+            <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200" title={i.url}>
+              {i.isLcp && <Badge tone="violet" className="mr-1">LCP</Badge>}
+              {fileName(i.url || '') || i.url}
+            </span>
+            <span className="shrink-0 text-[11px] text-slate-400">
+              {i.loading === 'eager' ? 'loading="eager"' : 'no loading attr'}
+              {i.bytes ? ` · ${formatBytes(i.bytes)}` : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function EagerImages({ items }) {
+  const eager = items.filter((i) => !i.lazy);
+  const above = eager.filter((i) => i.aboveFold);
+  const below = eager.filter((i) => !i.aboveFold).sort((a, b) => (b.bytes || 0) - (a.bytes || 0));
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-white/10">
+      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+        Eager images – load immediately ({eager.length})
+      </p>
+      {!eager.length && <p className="text-xs text-slate-500">None – every image is lazy-loaded (check that the first-screen images are not).</p>}
+      <EagerGroup title="On the first screen ✓" hint="Correct – these must load immediately (logo, hero, LCP image)." list={above} tone="green" />
+      <EagerGroup title="Below the fold – should be lazy" hint='Add loading="lazy" decoding="async" to these images.' list={below} tone="amber" />
+    </div>
+  );
+}
+
 export function DeviceColumn({ device, report, active }) {
   const [open, setOpen] = useState(false);
   const Icon = device === 'desktop' ? Monitor : Smartphone;
@@ -83,8 +127,9 @@ export function DeviceColumn({ device, report, active }) {
             {d.total} images · native loading="lazy": {d.native} · JavaScript lazy library: {d.library}
             {d.estimated > 0 && d.source !== 'estimate' ? ` · ${d.estimated} position${d.estimated > 1 ? 's' : ''} estimated` : ''}
           </p>
+          <EagerImages items={d.items} />
           <button type="button" onClick={() => setOpen((o) => !o)} className="text-xs font-medium text-brand-600 underline dark:text-brand-300">
-            {open ? 'Hide images' : `Show images (${d.items.length})`}
+            {open ? 'Hide all images' : `Show all images (${d.items.length})`}
           </button>
           {open && (
             <ul className="max-h-[420px] space-y-1 overflow-y-auto pr-1">
