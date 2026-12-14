@@ -9,7 +9,6 @@ import ScoreGauge from '../components/ScoreGauge.jsx';
 import MetricCard from '../components/MetricCard.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import Slider3D from '../components/Slider3D.jsx';
-import BudgetCard from '../components/BudgetCard.jsx';
 import { useHashJump } from '../components/ResourceBreakdown.jsx';
 import GlowAreaChart from '../components/GlowAreaChart.jsx';
 import PageFilmstrip, { DeviceShot, finalShotOf } from '../components/PageFilmstrip.jsx';
@@ -358,7 +357,6 @@ export default function Overview() {
         return (
           <div className="space-y-6">
             <Hero report={report} />
-            <BudgetCard report={report} />
             <PageFilmstrip report={report} reports={reports} />
             {report.warnings?.filter((w) => !w.startsWith('Lite scan (Vercel)')).length > 0 && (
               <Notice tone="warn">

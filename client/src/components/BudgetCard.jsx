@@ -135,7 +135,7 @@ export function BudgetAlert({ report }) {
       <span>
         <b>Over budget ({result.over.length}):</b>{' '}
         {result.over.map((r) => `${r.label} ${r.fmt(r.value)} (limit ${r.fmt(r.limit)})`).join(' · ')}{' '}
-        <Link to="/#budget" className="font-semibold underline">Open budget</Link>
+        <Link to="/projects#budget" className="font-semibold underline">Open budget</Link>
       </span>
     </Notice>
   );
