@@ -24,11 +24,34 @@ function describe(s) {
   return `${day} · ${dev}${s.email_alerts ? ' · email alerts' : ''}`;
 }
 
-function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
+function Step({ n, title, children }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-slate-300">
+      <p className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-slate-900">{n}</span>
+        {title}
+      </p>
+      <div className="flex flex-1 flex-col items-start justify-between gap-3">{children}</div>
+    </div>
+  );
+}
+
+/** Same rule as the server: 00:00 UTC of the next matching day after today. */
+function previewNext(f) {
+  const now = new Date();
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + 86_400_000);
+  if (f.frequency === 'weekly') while (d.getUTCDay() !== Number(f.weekday)) d.setTime(d.getTime() + 86_400_000);
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+const EMAIL_RE = /^[^\s@<>,;]{1,64}@[^\s@<>,;]{1,190}\.[a-z]{2,}$/i;
+
+export function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
   const [f, setF] = useState(() => ({ ...DEFAULTS, ...(schedule || {}), alert_email: schedule?.alert_email || '' }));
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+  const recipients = [...new Set([email?.account, ...String(f.alert_email || '').split(/[,;\s]+/).filter((e) => EMAIL_RE.test(e))].filter(Boolean).map((e) => e.toLowerCase()))];
 
   const save = async () => {
     setBusy('save');
@@ -129,12 +152,35 @@ function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
         )}
       </div>
 
+      <div className="grid gap-3 border-t border-slate-200 pt-4 md:grid-cols-2 dark:border-white/[0.08]">
+        <Step n={1} title="Save the schedule">
+          <p>
+            {f.enabled ? (
+              <>
+                SpeedLab will scan <b>{project.name}</b> automatically – <b>{f.frequency === 'daily' ? 'every day' : `every ${DAYS[f.weekday]}`}</b> (next: {previewNext(f)})
+                {f.email_alerts ? <> and email {f.alert_mode === 'always' ? 'a summary after every scan' : 'you only when there is a problem'}.</> : '.'}
+              </>
+            ) : (
+              'Automatic scans are switched off for this project.'
+            )}
+          </p>
+          <Button icon={Save} loading={busy === 'save'} disabled={!!busy} onClick={save}>Save settings</Button>
+        </Step>
+        <Step n={2} title="Test it now (optional)">
+          <p>
+            Runs one scan right away with these settings
+            {f.email_alerts && f.alert_mode === 'always' && recipients.length > 0 && <> and sends the email to <b className="break-all">{recipients.join(', ')}</b></>}
+            {f.email_alerts && f.alert_mode === 'problems' && <> – the email is sent only if a problem is found</>}. Takes about 1–2 minutes.
+          </p>
+          <Button variant="secondary" icon={Play} loading={busy === 'run'} disabled={!!busy} onClick={runNow}>
+            {busy === 'run' ? 'Scanning… (1–2 min)' : f.email_alerts ? 'Scan now & send email' : 'Scan now'}
+          </Button>
+        </Step>
+      </div>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button icon={Save} loading={busy === 'save'} disabled={!!busy} onClick={save}>Save</Button>
-        <Button variant="secondary" icon={Play} loading={busy === 'run'} disabled={!!busy} onClick={runNow} title="Save and run the automatic scan now (takes up to ~1–2 minutes)">Run now</Button>
-        {schedule && <Button variant="ghost" icon={Trash2} disabled={!!busy} onClick={remove}>Remove</Button>}
-        <Button variant="ghost" disabled={!!busy} onClick={onClose}>Close</Button>
+        {schedule && <Button size="sm" variant="ghost" icon={Trash2} disabled={!!busy} onClick={remove}>Remove automatic scan</Button>}
+        <Button size="sm" variant="ghost" disabled={!!busy} onClick={onClose}>Close</Button>
       </div>
     </div>
   );
