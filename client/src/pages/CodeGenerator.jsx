@@ -10,6 +10,7 @@ import { PageHeader, Tabs, Card, CardHeader, Select, Button, EmptyState, ErrorSt
 import { Link } from 'react-router-dom';
 import HostingPlugins from '../components/codegen/HostingPlugins.jsx';
 import DelayBuilder from '../components/codegen/DelayBuilder.jsx';
+import JsDelayGenerator from '../components/codegen/JsDelayGenerator.jsx';
 import { forPlatform } from '../lib/platform.js';
 
 // ---------------------------------------------------------------- From scan
@@ -401,6 +402,7 @@ export default function CodeGenerator() {
     { key: 'platform', label: 'Platform optimizer' },
     { key: 'hosting', label: 'Hosting & plugins' },
     { key: 'delay', label: 'Delay / lazy scripts' },
+    { key: 'jsgen', label: 'JavaScript generator' },
     { key: 'upload', label: 'Upload project' },
   ]);
   const activeTab = mainTabs.some((t) => t.key === tab) ? tab : 'scan';
@@ -415,6 +417,7 @@ export default function CodeGenerator() {
       />
       {activeTab === 'hosting' && (reportsLoading ? <Spinner /> : <HostingPlugins report={report} />)}
       {activeTab === 'delay' && (reportsLoading ? <Spinner /> : <DelayBuilder key={report?.id || 'none'} report={report} />)}
+      {activeTab === 'jsgen' && <JsDelayGenerator />}
       {activeTab === 'upload' && <UploadProject />}
       {activeTab === 'platform' && (reportsLoading ? <Spinner /> : <PlatformOptimizer report={report} />)}
       {activeTab === 'scan' && (reportsLoading ? <Spinner /> : report ? <FromScan key={report.id} report={report} /> : (

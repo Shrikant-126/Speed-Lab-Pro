@@ -542,3 +542,4 @@ export { detectHosting } from './hosting.js';
 export { buildDelayCode, DELAY_SCRIPTS, TRIGGERS } from './delayLoader.js';
 export { imagePriorityPlan, PRIORITY_ACTIONS } from './imagePriority.js';
 export { buildFrameworkFixes, JS_FRAMEWORKS, detectFramework } from './jsFrameworks.js';
+export { buildStandaloneJs, parseSnippet, JS_EVENTS, JS_TRIGGERS, DEFAULT_EVENTS } from './jsDelay.js';

@@ -187,6 +187,15 @@ export function buildDelayCode(items, { fallbackMs = 5000, consentMode = false }
     }
   }
 
+  // Same place (e.g. several GTM containers → several <noscript> iframes): one entry with all the code.
+  const merged = [];
+  for (const m of markup) {
+    const same = merged.find((x) => x.where === m.where);
+    if (same) same.code += `\n${m.code}`;
+    else merged.push({ ...m });
+  }
+  markup.splice(0, markup.length, ...merged);
+
   // One block per script: the shared loader first, then each script with its own name/ID.
   const blocks = [
     {

@@ -133,16 +133,16 @@ export default function DelayBuilder({ report }) {
         <CardHeader icon={MapPin} title="Where to add the code" />
         <div className="space-y-4 p-5">
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700 dark:text-slate-300">
-            {out.placement.map((p) => <li key={p}>{p}</li>)}
+            {out.placement.map((p, i) => <li key={i}>{p}</li>)}
           </ol>
           {out.remove.length > 0 && (
             <div>
               <p className="label">Remove (so scripts are not loaded twice)</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-400">{out.remove.map((r) => <li key={r}>{r}</li>)}</ul>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-400">{out.remove.map((r, i) => <li key={i}>{r}</li>)}</ul>
             </div>
           )}
-          {out.markup.map((m) => (
-            <div key={m.where} className="space-y-1.5">
+          {out.markup.map((m, i) => (
+            <div key={i} className="space-y-1.5">
               <p className="text-sm font-medium text-slate-800 dark:text-slate-200"><Badge tone="violet">Required markup</Badge> {m.where}</p>
               <CodeBlock code={m.code} language="html" maxHeight={220} />
             </div>
