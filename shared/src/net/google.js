@@ -89,3 +89,61 @@ export async function fetchCrux(url, strategy, { apiKey, signal } = {}) {
   if (originRecord) return { scope: 'origin', record: originRecord };
   return null;
 }
+
+// ---------------------------------------------------------------- CrUX History API
+const CRUX_HISTORY_ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryHistoryRecord';
+const HISTORY_METRICS = {
+  largest_contentful_paint: 'lcp',
+  interaction_to_next_paint: 'inp',
+  cumulative_layout_shift: 'cls',
+  first_contentful_paint: 'fcp',
+  experimental_time_to_first_byte: 'ttfb',
+};
+
+async function queryHistory(body, apiKey, signal) {
+  const res = await fetch(`${CRUX_HISTORY_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, metrics: Object.keys(HISTORY_METRICS), collectionPeriodCount: 25 }),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
+  });
+  if (res.status === 404) return null;
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(json?.error?.message || `CrUX History API returned HTTP ${res.status}`);
+  return json?.record || null;
+}
+
+const ymd = (d) => (d ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}` : null);
+
+/** Flatten a CrUX history record into weekly points: [{ end, lcp, inp, cls, fcp, ttfb, good: {lcp: 0.82…} }]. */
+export function shapeCruxHistory(record) {
+  const periods = record?.collectionPeriods || [];
+  const points = periods.map((p) => ({ start: ymd(p.firstDate), end: ymd(p.lastDate), good: {} }));
+  for (const [name, key] of Object.entries(HISTORY_METRICS)) {
+    const m = record?.metrics?.[name];
+    if (!m) continue;
+    const p75s = m.percentilesTimeseries?.p75s || [];
+    const good = m.histogramTimeseries?.[0]?.densities || [];
+    points.forEach((pt, i) => {
+      const v = p75s[i];
+      pt[key] = v === null || v === undefined || v === 'NaN' ? null : Number(v);
+      const g = good[i];
+      pt.good[key] = g === null || g === undefined || g === 'NaN' ? null : Number(g);
+    });
+  }
+  return points;
+}
+
+/**
+ * Weekly p75 history (about 6 months) for a URL, falling back to its origin.
+ * @returns {{ scope: 'url'|'origin', formFactor: string, points: object[] } | null}
+ */
+export async function fetchCruxHistory(url, strategy, { apiKey, signal } = {}) {
+  if (!apiKey) return null;
+  const formFactor = strategy === 'desktop' ? 'DESKTOP' : 'PHONE';
+  const byUrl = await queryHistory({ url, formFactor }, apiKey, signal);
+  if (byUrl) return { scope: 'url', formFactor, points: shapeCruxHistory(byUrl) };
+  const byOrigin = await queryHistory({ origin: new URL(url).origin, formFactor }, apiKey, signal);
+  if (byOrigin) return { scope: 'origin', formFactor, points: shapeCruxHistory(byOrigin) };
+  return null;
+}

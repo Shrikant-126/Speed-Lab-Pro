@@ -10,6 +10,7 @@ import RequireReport from '../components/RequireReport.jsx';
 import ScoreGauge from '../components/ScoreGauge.jsx';
 import CodeBlock from '../components/CodeBlock.jsx';
 import BrokenLinks from '../components/BrokenLinks.jsx';
+import { TrackingVerification, SearchConsole, CruxHistory, SiteAudit } from '../components/SeoPlus.jsx';
 import { Card, CardHeader, PageHeader, Tabs, Badge, Button, EmptyState, Notice, Stat, KeyValue, cx } from '../components/ui.jsx';
 
 const STATUS = {
@@ -253,7 +254,11 @@ function SeoPage({ report }) {
           { key: 'social', label: 'Social', count: groups.social.length },
           { key: 'sd', label: 'Structured data' },
           { key: 'tags', label: 'Analytics & GTM', count: groups.tags.length },
+          { key: 'tracking', label: 'Tracking verification' },
           { key: 'links', label: 'Broken links' },
+          { key: 'siteaudit', label: 'Site audit' },
+          { key: 'gsc', label: 'Search Console' },
+          { key: 'crux', label: 'Real-user history' },
           { key: 'lighthouse', label: 'Lighthouse SEO', count: seo.lighthouse.length },
         ]}
         value={tab}
@@ -315,6 +320,10 @@ function SeoPage({ report }) {
         </div>
       )}
       {tab === 'links' && <BrokenLinks report={report} />}
+      {tab === 'tracking' && <TrackingVerification report={report} />}
+      {tab === 'siteaudit' && <SiteAudit report={report} />}
+      {tab === 'gsc' && <SearchConsole report={report} />}
+      {tab === 'crux' && <CruxHistory report={report} />}
       {tab === 'lighthouse' && (
         <Card>
           <CardHeader title="Lighthouse SEO audits" subtitle={seo.lighthouseScore !== null ? `Lighthouse SEO score ${seo.lighthouseScore}` : 'Unavailable for this scan'} />

@@ -256,7 +256,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-seo', title: 'SEO & Analytics', path: '/seo', summary: "SEO and tracking checks in 8 tabs, with fixes and Excel export.",
+        id: 'p-seo', title: 'SEO & Analytics', path: '/seo', summary: "SEO and tracking checks in 12 tabs: on-page checks, tracking verification, site-wide audit, Search Console and real-user history.",
         blocks: [
           { p: 'SEO and tracking checks for the page. Failed and warning checks come first; click a check for the explanation, the fix and code. Results can be exported to Excel with Progress/Owner columns and imported back to track the team’s work.' },
           {
@@ -269,7 +269,11 @@ export const DOCS = [
                 ['Social', 'Open Graph tags (Facebook, LinkedIn, WhatsApp previews) and Twitter/X card.', 'og:image missing – shared links show no picture.'],
                 ['Structured data', 'JSON-LD / schema.org blocks found on the page and their types.', 'Organization + WebSite found; no LocalBusiness schema.'],
                 ['Analytics & GTM', 'Google Tag Manager, GA4, Consent Mode v2, duplicate GTM snippets, dataLayer usage, other tracking tags.', 'Two GTM containers (GTM-TW78WGJV, GTM-MLRSRZ3) – check for double tracking.'],
+                ['Tracking verification', 'Uses the network requests of the scan to prove each tag really works: GTM, GA4, Google Ads, Meta Pixel, Clarity, Hotjar, TikTok, LinkedIn – loaded or not, hits sent (OK/failed), event names, duplicate page_view, Consent Mode state (gcs). The test does not click or accept cookies, so delayed/consent-gated tags show as “Not loaded”.', 'GA4 G-ABC123: page_view sent 2× – gtag.js and GTM both fire it.'],
                 ['Broken links', 'Crawls up to 200 links on the page and reports 404/5xx; gives 301 redirect code for your platform.', '/old-offers returns 404 → redirect to /offers.'],
+                ['Site audit', 'Click “Run site audit”: reads robots.txt/sitemap.xml (or the home-page links) and checks 25, 50 or 100 pages – missing/duplicate/long titles and descriptions, missing or multiple H1, noindex, canonical to another URL, thin content (<200 words), missing lang, images without alt, missing og:image, slow server (TTFB), errors and redirects. Click an issue for the pages; Export CSV.', 'Duplicate meta description (2) – /about and /contact share the same text.'],
+                ['Search Console', 'Google Search Console data for this page and the whole site (last 28 days vs the 28 before): clicks, impressions, CTR, average position, daily chart, search queries, top pages, URL Inspection (indexed?, Google vs your canonical, last crawl, rich results) and sitemaps. Needs the one-time admin setup (GSC_SERVICE_ACCOUNT, GSC_ALLOWED_USERS); only allowed accounts see the data.', 'URL is on Google · 412 clicks (▲ 18%) · top query “savannah rooftop bar”.'],
+                ['Real-user history', 'Google CrUX History: weekly 75th-percentile LCP, INP, CLS, FCP and TTFB from real Chrome users for about the last 6 months, mobile or desktop, with good/poor lines. Falls back to the whole website when the page has too few visitors.', 'LCP went from 3.4 s to 2.3 s after the image fix – now Good.'],
                 ['Lighthouse SEO', 'Google Lighthouse’s own SEO audits.', 'Links are not crawlable (4 anchors without href).'],
               ],
             },
@@ -377,6 +381,8 @@ export const DOCS = [
             ['SMTP_USER, SMTP_PASS', 'Vercel', 'Alert emails through Gmail (or another SMTP server): SMTP_USER = the Gmail address, SMTP_PASS = a Google “App Password” (16 letters; needs 2-Step Verification). Can email any address, no domain needed (about 500 emails/day). Used first when set. Optional: SMTP_HOST (default smtp.gmail.com), SMTP_PORT (587), SMTP_FROM.'],
             ['RESEND_API_KEY', 'Vercel', 'Alternative: sends alert emails through Resend. Without a verified domain Resend only delivers to the Resend account’s own email. Without SMTP and Resend, alerts are only shown in the app.'],
             ['ALERT_EMAIL_FROM', 'Vercel', 'Resend sender, e.g. “SpeedLab <alerts@your-domain.com>” (domain verified in Resend). Default onboarding@resend.dev.'],
+            ['GSC_SERVICE_ACCOUNT', 'Vercel', 'Google Search Console tab: the whole JSON key of a Google Cloud service account (Search Console API enabled). Add the service account email as a Restricted user to each Search Console property. Never paste it in chat or commit it.'],
+            ['GSC_ALLOWED_USERS', 'Vercel', 'Comma-separated login emails allowed to see Search Console data (everyone else gets “not allowed”). The real-user history (CrUX) tab uses PAGESPEED_API_KEY (or CRUX_API_KEY).'],
             ['APP_URL', 'Vercel (optional)', 'Website address used for links in emails (default: the Vercel production URL).'],
           ],
         },

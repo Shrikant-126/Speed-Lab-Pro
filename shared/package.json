@@ -16,6 +16,7 @@
     "./format": "./src/format.js",
     "./budget": "./src/budget.js",
     "./imagePlan": "./src/analysis/imagePlan.js",
+    "./tracking": "./src/analysis/tracking.js",
     "./images": "./src/images/convert.js"
   },
   "dependencies": {

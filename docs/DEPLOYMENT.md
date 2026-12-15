@@ -41,6 +41,8 @@ The worker must use the same Supabase credentials as the API, because it saves t
 | `PAGESPEED_API_KEY` | optional on Vercel (used by the worker) |
 | `CRON_SECRET` | long random string – enables the daily automatic-scan cron (`/api/cron/auto-scan`) |
 | `SMTP_USER`, `SMTP_PASS` | optional – alert emails via Gmail SMTP (Gmail address + Google App Password); can email anyone without a domain. Optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` |
+| `GSC_SERVICE_ACCOUNT` | optional – Search Console tab: full JSON key of a Google Cloud service account (Search Console API enabled); add its email as a user of the GSC property |
+| `GSC_ALLOWED_USERS` | optional – comma-separated login emails allowed to see Search Console data |
 | `RESEND_API_KEY` | optional alternative – alert emails via [Resend](https://resend.com) (without a verified domain only to the Resend account email) |
 | `ALERT_EMAIL_FROM` | sender on a domain verified in Resend, e.g. `SpeedLab <alerts@example.com>` |
 | `APP_URL` | optional – base URL for links in emails (default: Vercel production URL) |
