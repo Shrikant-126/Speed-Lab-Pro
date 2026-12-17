@@ -54,6 +54,37 @@ export function createSupabaseStore(url, serviceKey) {
       return { rows: data, total: count ?? data.length };
     },
 
+    /**
+     * Auto-cleanup: keep only the newest `keep` scans of one page + device for a user. Scans used by a
+     * saved PDF report are never deleted (that would delete the report too). Returns the number removed.
+     */
+    async pruneScans({ userId, finalUrl, strategy, keep = 50 }) {
+      if (!finalUrl || !(keep > 0)) return 0;
+      const old = check(
+        await db
+          .from('scans')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('final_url', finalUrl)
+          .eq('strategy', strategy)
+          .order('created_at', { ascending: false })
+          .range(keep, keep + 199), // at most 200 per run; every new scan runs this again
+      ).map((r) => r.id);
+      if (!old.length) return 0;
+      const used = new Set();
+      for (let i = 0; i < old.length; i += 100) {
+        const part = old.slice(i, i + 100);
+        for (const col of ['scan_id', 'compare_scan_id']) {
+          check(await db.from('reports').select(col).eq('user_id', userId).in(col, part)).forEach((r) => used.add(r[col]));
+        }
+      }
+      const ids = old.filter((id) => !used.has(id));
+      for (let i = 0; i < ids.length; i += 100) {
+        check(await db.from('scans').delete().eq('user_id', userId).in('id', ids.slice(i, i + 100)));
+      }
+      return ids.length;
+    },
+
     async getScan(id, { userId }) {
       const { data, error } = await db.from('scans').select('id,report').eq('id', id).eq('user_id', userId).maybeSingle();
       if (error) throw Object.assign(new Error(error.message), { status: 500 });

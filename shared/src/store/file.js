@@ -61,6 +61,21 @@ export function createFileStore(dir) {
       return { rows: rows.slice(offset, offset + limit), total: rows.length };
     },
 
+    async pruneScans({ userId, finalUrl, strategy, keep = 50 }) {
+      if (!finalUrl || !(keep > 0)) return 0;
+      const ids = await mutate((db) => {
+        const used = new Set(db.reports.flatMap((r) => [r.scan_id, r.compare_scan_id]).filter(Boolean));
+        const same = db.scans
+          .filter((s) => own(s, userId) && s.final_url === finalUrl && s.strategy === strategy)
+          .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+        const drop = new Set(same.slice(keep).map((s) => s.id).filter((id) => !used.has(id)));
+        db.scans = db.scans.filter((s) => !drop.has(s.id));
+        return [...drop];
+      });
+      await Promise.all(ids.map((id) => rm(path.join(reportsDir, `${path.basename(id)}.json`), { force: true })));
+      return ids.length;
+    },
+
     async getScan(id, { userId }) {
       const db = await load();
       const row = db.scans.find((s) => s.id === id && own(s, userId));

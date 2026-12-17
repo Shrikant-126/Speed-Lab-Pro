@@ -214,6 +214,17 @@ export async function runScan(payload, { signal, update }) {
     scanId = await getStore().saveScan(report, { userId, projectId });
     report.id = scanId;
     update({ step: 'save', status: 'done' });
+    // Auto-cleanup: keep the newest SCAN_KEEP_PER_PAGE scans (default 50, 0 = keep all) of this page + device.
+    const keep = process.env.SCAN_KEEP_PER_PAGE === undefined ? 50 : Number(process.env.SCAN_KEEP_PER_PAGE);
+    const store = getStore();
+    if (keep > 0 && store.pruneScans) {
+      try {
+        const removed = await store.pruneScans({ userId, finalUrl: report.finalUrl, strategy: report.strategy, keep });
+        if (removed) console.log(`[cleanup] removed ${removed} old scan(s) of ${report.finalUrl} (${report.strategy})`);
+      } catch (err) {
+        console.warn('[cleanup] failed:', err.message);
+      }
+    }
   } catch (err) {
     update({ step: 'save', status: 'error' });
     report.warnings.push(`Report could not be saved: ${err.message}`);

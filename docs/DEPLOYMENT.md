@@ -39,6 +39,7 @@ The worker must use the same Supabase credentials as the API, because it saves t
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | browser (public) |
 | `CORS_ORIGINS` | your Vercel domain(s) |
 | `PAGESPEED_API_KEY` | optional on Vercel (used by the worker) |
+| `SCAN_KEEP_PER_PAGE` | optional – auto-cleanup: scans kept per page + device (default 50, `0` = keep all); scans used by saved PDF reports are never deleted |
 | `CRON_SECRET` | long random string – enables the daily automatic-scan cron (`/api/cron/auto-scan`) |
 | `SMTP_USER`, `SMTP_PASS` | optional – alert emails via Gmail SMTP (Gmail address + Google App Password); can email anyone without a domain. Optional `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` |
 | `GSC_SERVICE_ACCOUNT` | optional – Search Console tab: full JSON key of a Google Cloud service account (Search Console API enabled); add its email as a user of the GSC property |

@@ -324,6 +324,7 @@ export const DOCS = [
           { p: 'All saved scans. Tick scans (or use the header checkbox to select all on the page) – the selection bar offers Compare (exactly 2), Delete selected and Clear selection. The comparison shows which scan is Before and which is After, with its device (Mobile / Desktop), date and performance score, and warns when mobile is compared with desktop.' },
           { p: 'By default the list shows only the website selected in the header (e.g. relevancerecovery.com, with or without www). Choose a project, click a project’s history icon, or type a URL to switch website; “Show all websites” lists every scan. Website projects are shown at the top (also on the Projects page).' },
           { example: 'Example: before LCP 4.1 s → after 2.3 s (−44%), images 2.1 MB → 0.9 MB.' },
+          { note: 'Automatic cleanup: SpeedLab keeps the newest 50 scans of each page per device (e.g. the 50 latest mobile scans of example.com/). When a new scan is saved, older ones of that same page and device are deleted, so the database never fills up. Scans used by a saved PDF report are never deleted. The number can be changed with SCAN_KEEP_PER_PAGE (0 = keep everything).' },
         ],
       },
       {
@@ -377,6 +378,7 @@ export const DOCS = [
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
             ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads, broken-link checks, CSS tools, font tools and the CLS checker – per hour.'],
+            ['SCAN_KEEP_PER_PAGE', 'Vercel (optional)', 'Auto-cleanup of Scan History: how many scans to keep per page and device (default 50; 0 = keep all). Older scans are deleted after each new scan; scans used by saved PDF reports are kept. Keeps the Supabase database (500 MB on the free plan) from filling up.'],
             ['CRON_SECRET', 'Vercel', 'Required for automatic scans: protects /api/cron/auto-scan (Vercel Cron sends it automatically).'],
             ['SMTP_USER, SMTP_PASS', 'Vercel', 'Alert emails through Gmail (or another SMTP server): SMTP_USER = the Gmail address, SMTP_PASS = a Google “App Password” (16 letters; needs 2-Step Verification). Can email any address, no domain needed (about 500 emails/day). Used first when set. Optional: SMTP_HOST (default smtp.gmail.com), SMTP_PORT (587), SMTP_FROM.'],
             ['RESEND_API_KEY', 'Vercel', 'Alternative: sends alert emails through Resend. Without a verified domain Resend only delivers to the Resend account’s own email. Without SMTP and Resend, alerts are only shown in the app.'],
