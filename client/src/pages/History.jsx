@@ -278,7 +278,7 @@ export default function History() {
       compareIds(a, b);
       setParams({}, { replace: true });
     }
-    // /history?open=<scanId> loads that scan (links in alert emails and the alerts bell).
+    // /history?open=<scanId> loads that scan (links in alert emails and Recent alerts).
     const o = params.get('open');
     if (o && /^[0-9a-f-]{36}$/i.test(o)) open(o);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -145,7 +145,7 @@ export function ScheduleForm({ project, schedule, email, onSaved, onClose }) {
           </div>
         )}
         {f.email_alerts && email && !email.configured && (
-          <Notice tone="warn">Email sending is not set up on the server yet (Gmail SMTP or RESEND_API_KEY). Alerts still appear under the bell icon.</Notice>
+          <Notice tone="warn">Email sending is not set up on the server yet (Gmail SMTP or RESEND_API_KEY). Alerts still appear in “Recent alerts” on the Projects page.</Notice>
         )}
         {f.email_alerts && email?.provider === 'resend' && (
           <Notice>Emails are sent with Resend without a verified domain, so only the Resend account’s own address receives them. Set up Gmail SMTP (see Documentation → Configuration) to email any address.</Notice>
@@ -303,7 +303,7 @@ export function RecentAlerts() {
       <CardHeader
         icon={BellRing}
         title="Recent alerts"
-        subtitle="Results of automatic scans – also shown under the bell icon at the top"
+        subtitle="Results of automatic scans"
         actions={alerts?.some((a) => !a.read) && <Button size="sm" variant="ghost" icon={CheckCheck} onClick={markAll}>Mark all read</Button>}
       />
       <div className="p-3">
