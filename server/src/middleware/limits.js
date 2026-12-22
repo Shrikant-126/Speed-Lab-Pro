@@ -33,6 +33,16 @@ export const imageLimiter = rateLimit({
   message: { error: 'Image conversion limit reached for this hour. Please try again later.', code: 'IMAGE_RATE_LIMITED' },
 });
 
+// CSS / JS minifier (Minify CSS / Minify JS tools).
+export const minifyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: Number(process.env.MINIFY_RATE_LIMIT || 120),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator,
+  message: { error: 'Minify limit reached for this hour. Please try again later.', code: 'MINIFY_RATE_LIMITED' },
+});
+
 export const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: Number(process.env.UPLOAD_RATE_LIMIT || 30),

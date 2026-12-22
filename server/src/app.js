@@ -13,6 +13,7 @@ import seo from './routes/seo.js';
 import css from './routes/css.js';
 import cls from './routes/cls.js';
 import fonts from './routes/fonts.js';
+import minify from './routes/minify.js';
 import automation, { cronHandler } from './routes/automation.js';
 import { workerHealth, workerMode } from './workerClient.js';
 import { getStore } from '@speedlab/shared/store';
@@ -79,6 +80,7 @@ export function createApp() {
   app.use('/api', css);
   app.use('/api', cls);
   app.use('/api', fonts);
+  app.use('/api', minify);
   app.use('/api', automation);
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

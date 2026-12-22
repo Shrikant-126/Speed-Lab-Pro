@@ -17,6 +17,7 @@
     "./budget": "./src/budget.js",
     "./imagePlan": "./src/analysis/imagePlan.js",
     "./tracking": "./src/analysis/tracking.js",
+    "./minify": "./src/minify.js",
     "./images": "./src/images/convert.js"
   },
   "dependencies": {

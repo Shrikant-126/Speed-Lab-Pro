@@ -6,6 +6,7 @@ import ResourceHints from '../components/ResourceHints.jsx';
 import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
 import CssOptimizer from '../components/CssOptimizer.jsx';
 import FontTools from '../components/FontTools.jsx';
+import Minifier from '../components/Minifier.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, Badge, EmptyState } from '../components/ui.jsx';
 
@@ -29,6 +30,7 @@ const CSS_SECTIONS = [
   { id: 'css-unused', label: 'Unused CSS' },
   { id: 'css-render-blocking', label: 'Render-blocking' },
   { id: 'css-tools', label: 'CSS tools' },
+  { id: 'css-minify', label: 'Minify CSS' },
   { id: 'css-hints', label: 'Preload & hints' },
   { id: 'css-files', label: 'All stylesheets' },
   { id: 'css-fonts', label: 'Web fonts' },
@@ -60,6 +62,7 @@ function CssPage({ report }) {
       <Section id="css-unused"><UnusedFilesCard id="css-unused" files={files} kind="css" /></Section>
       <Section id="css-render-blocking"><RenderBlockingCard id="css-render-blocking" report={report} /></Section>
       <Section id="css-tools"><CssOptimizer report={report} /></Section>
+      <Section id="css-minify"><Minifier type="css" id="css-minify" files={files} /></Section>
       <Section id="css-hints"><ResourceHints report={report} /></Section>
 
       <Section id="css-files">

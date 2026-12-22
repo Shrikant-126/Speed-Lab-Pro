@@ -4,6 +4,7 @@ import { formatBytes, formatMs, shortUrl, fileName } from '@speedlab/shared/form
 import RequireReport from '../components/RequireReport.jsx';
 import IssueCard from '../components/IssueCard.jsx';
 import { SectionsProvider, SectionNav, Section } from '../components/Sections.jsx';
+import Minifier from '../components/Minifier.jsx';
 import { jumpTo, useHashJump, JumpStat, UnusedFilesCard, RenderBlockingCard } from '../components/ResourceBreakdown.jsx';
 import { Card, CardHeader, PageHeader, Badge, EmptyState, KeyValue } from '../components/ui.jsx';
 
@@ -12,6 +13,7 @@ const LOADING_TONE = { 'sync-head': 'red', 'sync-body': 'amber', defer: 'green',
 const JS_SECTIONS = [
   { id: 'js-unused', label: 'Unused JS' },
   { id: 'js-render-blocking', label: 'Render-blocking' },
+  { id: 'js-minify', label: 'Minify JS' },
   { id: 'js-mainthread', label: 'Main-thread work' },
   { id: 'js-runtime', label: 'Runtime' },
   { id: 'js-scripts', label: 'All scripts' },
@@ -51,6 +53,7 @@ function JsPage({ report }) {
       <Section id="js-render-blocking">
       <RenderBlockingCard id="js-render-blocking" report={report} />
       </Section>
+      <Section id="js-minify"><Minifier type="js" id="js-minify" files={files} /></Section>
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <Section id="js-mainthread">

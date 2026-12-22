@@ -61,6 +61,7 @@ export const DOCS = [
             ['Hosting', 'Vercel', 'Hosts the dashboard and the API; every push to GitHub “main” deploys automatically in about 1–2 minutes.'],
             ['Code hosting', 'GitHub', 'Source code, history, and the trigger for Vercel deployments.'],
             ['Image measurement', 'Sharp (server)', 'Re-encodes images to measure real WebP/AVIF/compressed sizes – savings are measured, not guessed.'],
+            ['CSS / JS minifier', 'csso + terser (server)', 'Minify CSS and JavaScript from a URL or pasted code; sizes compared before/after and after gzip.'],
             ['CSS tools & CLS checker', 'htmlparser2 + css-select, css-tree + csso (server)', 'Parse the page HTML and stylesheets, match every CSS rule against the page to build critical CSS and remove unused rules, and find images/embeds without reserved space.'],
             ['Font tools', 'subset-font (HarfBuzz WASM) + fontverter (server)', 'Convert TTF/OTF/WOFF to WOFF2 and remove unused characters; download Google Fonts for self-hosting.'],
             ['In-browser tools', 'jSquash (Squoosh WASM codecs), ffmpeg.wasm', 'Convert images and compress videos inside your browser – files are not uploaded.'],
@@ -99,7 +100,7 @@ export const DOCS = [
     blocks: [
       { p: 'Every page in the left menu explained. All pages (except Website Analyzer, History, Reports and Settings) show the scan that is currently selected at the top – switch Mobile/Desktop with the toggle in the header.' },
       { p: 'Section tabs: Core Web Vitals, LCP Analysis, CSS Analyzer, JavaScript Analyzer, Network Analysis and Third-Party Scripts show a tab bar under the summary cards (it stays at the top while scrolling). Every section below starts closed – only its title is shown. Click a tab to open that section and jump to it, click a section’s title or the arrow button at its top right to open or close it, or use “Open all / Close all”. Summary cards, “How to do it” links and links like /css#font-tools open the right section automatically.' },
-      { example: 'Example: CSS Analyzer → tabs Unused CSS · Render-blocking · CSS tools · Preload & hints · All stylesheets · Web fonts · Font tools · Recommendations → click “Font tools” → the Font tools card opens.' },
+      { example: 'Example: CSS Analyzer → tabs Unused CSS · Render-blocking · CSS tools · Minify CSS · Preload & hints · All stylesheets · Web fonts · Font tools · Recommendations → click “Font tools” → the Font tools card opens.' },
     ],
     children: [
       {
@@ -192,7 +193,7 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-css', title: 'CSS Analyzer', path: '/css', summary: "Unused and render-blocking CSS, who added it, and web fonts.",
+        id: 'p-css', title: 'CSS Analyzer', path: '/css', summary: "Unused and render-blocking CSS, who added it, web fonts, and a CSS minifier.",
         blocks: [
           { p: 'Stat cards (click to jump to the section), “Unused CSS – which files” grouped by 1st/3rd party with who added each file (plugin, theme, cache plugin), “Render-blocking resources” with the delay in ms and the fix, Preload & priority hints, all stylesheets and web fonts.' },
           { p: 'Preload & priority hints has its own tabs: Recommendations (what to preload, give fetchpriority, preconnect, load async or defer), Optimized <head> (a ready <head> block in the right order) and the code for your platform (Shopify Liquid or WordPress).' },
@@ -209,6 +210,8 @@ export const DOCS = [
           },
           { list: ['Works without a browser: “first screen” is estimated from the element order (header, menu, hero first).', 'A warning is shown when the page is built by JavaScript (little HTML) – cleaned files are then unreliable.', 'Always keep a backup and test menus, sliders, pop-ups, forms and the cart before replacing the live files; then Retest.', 'Shares the upload limit (30 runs per hour per user) with the font tools and the CLS checker.'] },
           { example: 'Example: theme.css 270 KB → cleaned 72 KB (73% removed); critical CSS 21 KB inlined → render-blocking CSS gone, FCP and LCP drop.' },
+          { p: '“Minify CSS” card (sign-in required): “From URL” – paste the link of a .css file or pick one of the stylesheets found in this scan; “Paste code” – paste the CSS. Minify CSS removes spaces, comments and line breaks (csso) and shows original vs minified size, the saving in % and the size after gzip. Options: Maximum compression (also merges duplicate rules and may reorder them – test the page afterwards) and Keep license comments (/*! … */). Copy minified code or Download style.min.css. Up to 5 MB per file; a URL that returns an HTML page is refused.' },
+          { example: 'Example: bootstrap.css 281 KB → 233 KB (−17%) – licence comment kept. Upload the .min.css in place of the original and clear the cache.' },
           { p: '“Fix it: Font tools” card (below Web fonts):' },
           {
             table: {
@@ -224,10 +227,12 @@ export const DOCS = [
         ],
       },
       {
-        id: 'p-js', title: 'JavaScript Analyzer', path: '/javascript', summary: "Unused, blocking and slow JavaScript, by file and owner.",
+        id: 'p-js', title: 'JavaScript Analyzer', path: '/javascript', summary: "Unused, blocking and slow JavaScript, by file and owner, plus a JS minifier.",
         blocks: [
           { p: 'Scripts, JS size, unused JS, execution time and DOM size; unused JavaScript by file and owner; render-blocking scripts; main-thread work breakdown; long tasks; event listeners (full worker only).' },
           { example: 'Example: Google Maps JS 393 KB, 56% unused → load the map only when the visitor clicks it.' },
+          { p: '“Minify JS” section (sign-in required): “From URL” – paste the link of a .js file or pick one of the scripts found in this scan; “Paste code” – paste the JavaScript. The server minifies it with terser (removes spaces and comments, shortens variable names, no unsafe changes; ES modules with import/export are detected) and shows original vs minified size, the saving in % and after gzip. Options: Remove console.log, Keep function & class names (for code that looks them up by name), Keep license comments. Copy minified code or Download app.min.js. Syntax errors are shown with line and column. Up to 5 MB per file.' },
+          { example: 'Example: jquery.js 285 KB → 87 KB (−69.5%), 84 KB → 30 KB after gzip.' },
         ],
       },
       {
@@ -376,6 +381,7 @@ export const DOCS = [
             ['WORKER_URL, WORKER_SECRET', 'Vercel + worker', 'Connect the full Docker worker (enables Playwright).'],
             ['SCAN_RATE_LIMIT (100/h)', 'Vercel', 'Scans per user per hour.'],
             ['IMAGE_RATE_LIMIT (200/h)', 'Vercel', 'Image conversions per user per hour.'],
+            ['MINIFY_RATE_LIMIT (120/h)', 'Vercel', 'Minify CSS / Minify JS requests per hour (files up to 5 MB).'],
             ['UPLOAD_RATE_LIMIT (30/h)', 'Vercel', 'Project uploads, broken-link checks, CSS tools, font tools and the CLS checker – per hour.'],
             ['SCAN_KEEP_PER_PAGE', 'Vercel (optional)', 'Auto-cleanup of Scan History: how many scans to keep per page and device (default 50; 0 = keep all). Older scans are deleted after each new scan; scans used by saved PDF reports are kept. Keeps the Supabase database (500 MB on the free plan) from filling up.'],
             ['CRON_SECRET', 'Vercel', 'Required for automatic scans: protects /api/cron/auto-scan (Vercel Cron sends it automatically).'],
